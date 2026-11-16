@@ -37,6 +37,7 @@ const SCHEMA_SQL = `
     business_hours_start_minutes integer not null default 540,
     business_hours_end_minutes integer not null default 1020,
     business_days integer[] not null default '{1,2,3,4,5}'::integer[],
+    monthly_minute_limit integer not null default 500,
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()
   );

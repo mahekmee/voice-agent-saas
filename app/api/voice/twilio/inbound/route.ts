@@ -4,8 +4,10 @@ import { db } from "@/db";
 import { getTwilioWebhookUrl, verifyTwilioSignature } from "@/server/integrations/twilio/verify";
 import {
   connectMediaStreamTwiml,
+  sayAndDialTwiml,
   sayAndHangupTwiml,
 } from "@/server/integrations/twilio/twiml";
+import { getMonthlyUsage } from "@/server/services/usage.service";
 import { createMediaStreamToken } from "@/server/integrations/twilio/media-stream-auth";
 import { createBypassCall } from "@/server/integrations/vapi/call";
 import { isOpenAiRealtimeEnabled } from "@/lib/features";
@@ -108,6 +110,36 @@ export async function POST(request: NextRequest) {
   }
 
   const { phoneNumber, agent } = resolved;
+
+  // Spending guard: once this workspace has used its monthly minutes,
+  // don't start another AI call on the platform's accounts. The caller is
+  // forwarded to the business's own transfer number when there is one,
+  // so the business never silently loses the call.
+  try {
+    const usage = await getMonthlyUsage(db, { organizationId: phoneNumber.organizationId });
+    if (usage.limitReached) {
+      console.warn(
+        `[voice/twilio] org ${phoneNumber.organizationId} reached its ${usage.limitMinutes}-minute monthly limit`,
+      );
+      await recordFailedCall(db, {
+        organizationId: phoneNumber.organizationId,
+        agentId: agent.id,
+        phoneNumberId: phoneNumber.id,
+        twilioCallSid: callSid,
+        fromNumber: from,
+        toNumber: to,
+        reason: "monthly_minute_limit_reached",
+      });
+      return twimlResponse(
+        agent.transferNumber
+          ? sayAndDialTwiml("Please hold while we connect you.", agent.transferNumber)
+          : sayAndHangupTwiml("Sorry, we can't take your call right now. Please call back later. Goodbye."),
+      );
+    }
+  } catch (error) {
+    // A failed usage lookup must not drop a real customer's call.
+    console.error("[voice/twilio] monthly usage check failed; allowing the call", error);
+  }
 
   // The custom OpenAI Realtime path is behind a flag until it has passed
   // live calls (lib/features.ts). While it is off, such agents are served

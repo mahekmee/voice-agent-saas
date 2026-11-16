@@ -14,6 +14,7 @@ import {
 } from "@/server/services/organization.service";
 import { businessScheduleSchema } from "@/server/validation/business-hours";
 import { isValidTimeZone } from "@/lib/timezone";
+import { setMonthlyMinuteLimit } from "@/server/services/usage.service";
 
 /**
  * Switches which organization the session is "acting as". Re-checks
@@ -120,4 +121,44 @@ export async function provisionWorkspaceAction(
 
   await createSessionCookie({ userId: user.id, activeOrganizationId: organizationId });
   redirect("/settings");
+}
+
+const minuteLimitSchema = z.object({
+  limitMinutes: z.coerce
+    .number()
+    .int("Enter a whole number of minutes.")
+    .min(0, "The limit can't be negative.")
+    .max(100_000, "That limit is unrealistically high."),
+});
+
+export type MinuteLimitFormState =
+  | { ok?: boolean; message?: string; errors?: Record<string, string[] | undefined> }
+  | undefined;
+
+/** Platform operators only: set the active workspace's monthly minute limit. */
+export async function updateMonthlyMinuteLimitAction(
+  _previous: MinuteLimitFormState,
+  formData: FormData,
+): Promise<MinuteLimitFormState> {
+  const parsed = minuteLimitSchema.safeParse({ limitMinutes: formData.get("limitMinutes") });
+  if (!parsed.success) {
+    return { errors: parsed.error.flatten().fieldErrors };
+  }
+
+  const { user, organizationId } = await requireCurrentContext();
+  try {
+    await setMonthlyMinuteLimit(db, {
+      organizationId,
+      userId: user.id,
+      limitMinutes: parsed.data.limitMinutes,
+    });
+  } catch (error) {
+    if (error instanceof AppError) {
+      return { message: error.message };
+    }
+    throw error;
+  }
+
+  revalidatePath("/settings");
+  return { ok: true, message: "Monthly limit saved." };
 }

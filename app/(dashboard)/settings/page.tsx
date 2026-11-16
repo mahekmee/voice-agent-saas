@@ -21,6 +21,8 @@ import { listPendingOrganizationInvites } from "@/server/services/organization-i
 import { BusinessHoursForm } from "./business-hours-form";
 import { ProvisionWorkspaceForm } from "./provision-workspace-form";
 import { isPlatformOperator } from "@/server/platform";
+import { getMonthlyUsageForMember } from "@/server/services/usage.service";
+import { MinuteLimitForm } from "./minute-limit-form";
 import { minutesToTimeString } from "@/lib/timezone";
 
 export const metadata: Metadata = {
@@ -42,6 +44,7 @@ export default async function SettingsPage({
     apiKeys,
     invites,
     isOperator,
+    usage,
   ] = await Promise.all([
     searchParams,
     getOrganization(db, { organizationId, userId: user.id }),
@@ -59,7 +62,12 @@ export default async function SettingsPage({
       ? listPendingOrganizationInvites(db, { organizationId, userId: user.id })
       : Promise.resolve([]),
     isPlatformOperator(db, user.id),
+    getMonthlyUsageForMember(db, { organizationId, userId: user.id }),
   ]);
+  const usagePercent =
+    usage.limitMinutes > 0
+      ? Math.min(100, Math.round((usage.usedMinutes / usage.limitMinutes) * 100))
+      : 100;
   const timeZoneOptions = Intl.supportedValuesOf("timeZone");
   const isCalendarConnected = calendarConnection.length > 0;
   const canManageIntegrations = role === "owner" || role === "admin";
@@ -124,6 +132,37 @@ export default async function SettingsPage({
             <span className="text-sm text-muted">An owner or admin must connect HubSpot.</span>
           )}
         </div>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Call minutes this month</CardTitle>
+          <CardDescription>
+            {usage.usedMinutes} of {usage.limitMinutes} minutes used since{" "}
+            {usage.periodStart.toLocaleDateString(undefined, { month: "long", day: "numeric", timeZone: "UTC" })}.
+            {usage.limitReached
+              ? " The limit is reached: new calls are forwarded to your transfer number instead of the AI agent. Contact us to raise it."
+              : " When the limit is reached, calls are forwarded to your transfer number instead of the AI agent."}
+          </CardDescription>
+        </CardHeader>
+        <div
+          className="h-2 w-full overflow-hidden rounded-full bg-foreground/[0.07]"
+          role="progressbar"
+          aria-label="Monthly minutes used"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={usagePercent}
+        >
+          <div
+            className={usage.limitReached ? "h-full bg-danger" : "h-full bg-accent"}
+            style={{ width: `${usagePercent}%` }}
+          />
+        </div>
+        {isOperator && (
+          <div className="mt-4">
+            <MinuteLimitForm limitMinutes={usage.limitMinutes} />
+          </div>
+        )}
       </Card>
 
       <Card>

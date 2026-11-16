@@ -28,6 +28,15 @@ export function sayAndHangupTwiml(message: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?><Response><Say>${escapeXml(message)}</Say><Hangup/></Response>`;
 }
 
+/**
+ * Says a short message, then forwards the caller to a fixed number (the
+ * agent's own configured transfer number — never anything caller- or
+ * LLM-supplied).
+ */
+export function sayAndDialTwiml(message: string, number: string): string {
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Say>${escapeXml(message)}</Say><Dial>${escapeXml(number)}</Dial></Response>`;
+}
+
 export function connectMediaStreamTwiml(params: {
   streamUrl: string;
   authToken: string;

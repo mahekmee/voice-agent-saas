@@ -167,6 +167,11 @@ export const organizations = pgTable("organizations", {
     .array()
     .notNull()
     .default(sql`'{1,2,3,4,5}'::integer[]`),
+  // Spending guard for the shared Twilio/Vapi/LLM accounts: once a
+  // workspace's calls this calendar month (UTC) reach this many minutes,
+  // new inbound calls are forwarded to the business instead of the AI.
+  // Set by a platform operator.
+  monthlyMinuteLimit: integer("monthly_minute_limit").notNull().default(500),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

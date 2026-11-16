@@ -36,6 +36,11 @@ describe("buildAssistantPayload", () => {
     expect(payload.model.messages[0].content).toContain("today");
   });
 
+  it("caps the length of a single call", () => {
+    const payload = buildAssistantPayload(makeAgent(), "https://example.com/api/voice/vapi/events");
+    expect(payload.maxDurationSeconds).toBe(15 * 60);
+  });
+
   it("opens every call with an AI and recording disclosure", () => {
     const payload = buildAssistantPayload(
       makeAgent(),

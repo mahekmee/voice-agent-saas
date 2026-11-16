@@ -31,8 +31,16 @@ export interface VapiAssistantPayload {
   };
   voice?: VapiVoiceConfig;
   transcriber?: { provider: "deepgram"; language: string };
+  maxDurationSeconds: number;
   serverUrl: string;
 }
+
+/**
+ * Hard ceiling on a single call's length. A phone receptionist call is a
+ * few minutes; this stops a stuck or abusive call from running for hours
+ * on the platform's Vapi/Twilio/LLM accounts.
+ */
+export const MAX_CALL_DURATION_SECONDS = 15 * 60;
 
 /**
  * Pure mapping from our stored Agent config to Vapi's assistant shape —
@@ -77,6 +85,7 @@ export function buildAssistantPayload(
       ],
       tools: buildVapiToolDefinitions(),
     },
+    maxDurationSeconds: MAX_CALL_DURATION_SECONDS,
     serverUrl,
   };
 
