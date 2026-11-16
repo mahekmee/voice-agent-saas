@@ -2,7 +2,8 @@ import { and, desc, eq } from "drizzle-orm";
 import type { Database } from "@/db";
 import { agentKnowledgeFiles, agents } from "@/db/schema";
 import type { Agent, AgentKnowledgeFile, KnowledgeFileStatus } from "@/db/schema";
-import { ConflictError, NotFoundError } from "@/server/errors";
+import { AppError, ConflictError, NotFoundError } from "@/server/errors";
+import { isOpenAiRealtimeEnabled } from "@/lib/features";
 import { requireMembership } from "@/server/services/organization.service";
 import type { CreateAgentInput } from "@/server/validation/agent";
 import { MAX_KNOWLEDGE_FILES_PER_AGENT } from "@/server/validation/knowledge-base";
@@ -225,6 +226,10 @@ export async function updateAgentConfig(
 ): Promise<Agent> {
   // getAgent already enforces membership + org ownership of this agent id.
   await getAgent(db, params);
+
+  if (params.voiceProvider === "openai_realtime" && !isOpenAiRealtimeEnabled()) {
+    throw new AppError("Custom OpenAI Realtime voice is not available yet. Use Vapi managed voice.");
+  }
 
   const [updated] = await db
     .update(agents)

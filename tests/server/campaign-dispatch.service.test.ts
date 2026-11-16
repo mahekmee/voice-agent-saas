@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "../db-test-helper";
 import {
@@ -54,7 +54,7 @@ async function seedActiveCampaign() {
       agentId: agent.id,
       twilioNumberSid: `PN${crypto.randomUUID().replace(/-/g, "")}`,
       e164Number: `+14155550${Math.floor(Math.random() * 900 + 100)}`,
-      vapiPhoneNumberId: "vapi-phone-id",
+      vapiPhoneNumberId: `vapi-phone-${crypto.randomUUID()}`,
     })
     .returning();
 
@@ -93,6 +93,28 @@ async function seedActiveCampaign() {
 
 beforeEach(async () => {
   db = await createTestDatabase();
+  vi.stubEnv("FEATURE_OUTBOUND_CAMPAIGNS", "true");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("campaign tick while outbound campaigns are switched off", () => {
+  it("does nothing and dials no one", async () => {
+    const { now } = await seedActiveCampaign();
+    vi.stubEnv("FEATURE_OUTBOUND_CAMPAIGNS", "");
+    let placed = 0;
+    const result = await runCampaignTick(db, {
+      now,
+      placeCall: async () => {
+        placed += 1;
+        return { vapiCallId: "never" };
+      },
+    });
+    expect(placed).toBe(0);
+    expect(result.dispatched).toBe(0);
+  });
 });
 
 describe("campaign scheduler tick", () => {

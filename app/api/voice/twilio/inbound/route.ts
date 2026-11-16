@@ -8,6 +8,7 @@ import {
 } from "@/server/integrations/twilio/twiml";
 import { createMediaStreamToken } from "@/server/integrations/twilio/media-stream-auth";
 import { createBypassCall } from "@/server/integrations/vapi/call";
+import { isOpenAiRealtimeEnabled } from "@/lib/features";
 import { resolvePhoneNumberForInboundCall } from "@/server/services/phone-number.service";
 import {
   finishRealtimeMediaStreamCall,
@@ -108,7 +109,14 @@ export async function POST(request: NextRequest) {
 
   const { phoneNumber, agent } = resolved;
 
-  if (agent.voiceProvider === "openai_realtime") {
+  // The custom OpenAI Realtime path is behind a flag until it has passed
+  // live calls (lib/features.ts). While it is off, such agents are served
+  // by Vapi like every other agent rather than dropping the call.
+  if (agent.voiceProvider === "openai_realtime" && !isOpenAiRealtimeEnabled()) {
+    console.warn(`[voice/twilio] agent ${agent.id} is set to OpenAI Realtime, which is disabled; using Vapi`);
+  }
+
+  if (agent.voiceProvider === "openai_realtime" && isOpenAiRealtimeEnabled()) {
     let callId: string | undefined;
     try {
       const call = await startCall(db, {

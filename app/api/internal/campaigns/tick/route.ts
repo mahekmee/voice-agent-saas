@@ -1,4 +1,5 @@
 import { db } from "@/db";
+import { isOutboundCampaignsEnabled } from "@/lib/features";
 import { runCampaignTick } from "@/server/services/campaign-dispatch.service";
 
 /**
@@ -17,7 +18,7 @@ import { runCampaignTick } from "@/server/services/campaign-dispatch.service";
  */
 export async function POST(request: Request): Promise<Response> {
   const secret = process.env.CAMPAIGN_CRON_SECRET;
-  if (!secret) {
+  if (!secret || !isOutboundCampaignsEnabled()) {
     return Response.json(
       { error: { message: "Not found." } },
       { status: 404 },

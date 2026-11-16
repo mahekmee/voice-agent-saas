@@ -22,6 +22,7 @@ import { MarketingFooter } from "@/components/marketing/site-footer";
 import { MarketingHeader } from "@/components/marketing/site-header";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { isPublicSignupEnabled } from "@/server/platform";
+import { isOutboundCampaignsEnabled } from "@/lib/features";
 
 export const metadata: Metadata = {
   title: "AI phone agents for service businesses",
@@ -107,6 +108,7 @@ const STEPS = [
 export default async function LandingPage() {
   const user = await getCurrentUser();
   const signupOpen = isPublicSignupEnabled();
+  const outboundEnabled = isOutboundCampaignsEnabled();
 
   return (
     <>
@@ -379,7 +381,7 @@ export default async function LandingPage() {
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:gap-16">
             <Reveal>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-                Outbound
+                {outboundEnabled ? "Outbound" : "Outbound · coming soon"}
               </p>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
                 Outbound campaigns, without the cold-call script
@@ -392,9 +394,9 @@ export default async function LandingPage() {
                 not just a dial count.
               </p>
               <p className="mt-4 leading-relaxed text-muted">
-                Campaigns currently run one call at a time, with you in control.
-                We are not advertising unattended dialling yet because it is not
-                built.
+                {outboundEnabled
+                  ? "Campaigns currently run one call at a time, with you in control. We are not advertising unattended dialling yet because it is not built."
+                  : "Outbound campaigns open once opt-out handling and local calling-hour limits are in place. Today, SageLine answers your inbound calls."}
               </p>
               <div className="mt-7 grid gap-3 sm:grid-cols-3">
                 {[

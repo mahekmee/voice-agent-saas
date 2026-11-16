@@ -7,3 +7,8 @@ export const NAV_ITEMS = [
   { href: "/analytics", label: "Analytics" },
   { href: "/settings", label: "Settings" },
 ] as const;
+
+/** Nav items visible in this deployment (campaigns hide while flagged off). */
+export function visibleNavItems(showCampaigns: boolean) {
+  return NAV_ITEMS.filter((item) => showCampaigns || item.href !== "/campaigns");
+}

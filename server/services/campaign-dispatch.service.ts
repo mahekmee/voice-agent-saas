@@ -1,6 +1,7 @@
 import "server-only";
 import type { Call } from "@/db/schema";
 import type { Database } from "@/db";
+import { isOutboundCampaignsEnabled } from "@/lib/features";
 import { createOutboundCall } from "@/server/integrations/vapi/call";
 import type {
   CampaignDispatch,
@@ -162,6 +163,9 @@ export async function runCampaignTick(
     maxCampaigns?: number;
   } = {},
 ): Promise<CampaignTickResult> {
+  if (!isOutboundCampaignsEnabled()) {
+    return { checked: 0, dispatched: 0, skipped: 0, failed: 0, reaped: 0, campaigns: [] };
+  }
   const now = params.now ?? new Date();
 
   const { reaped } = await reapStaleDispatches(db, { now });
