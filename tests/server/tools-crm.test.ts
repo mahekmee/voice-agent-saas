@@ -105,34 +105,54 @@ afterEach(() => {
 });
 
 describe("get_customer / create_customer", () => {
-  it("reports not found for a phone number that was never registered", async () => {
+  // Every seeded call comes from CALLER; get_customer always looks up the
+  // person on the call, never a number the model supplies.
+  const CALLER = "+15005550006";
+
+  it("reports not found when the caller is not a known customer", async () => {
     const { orgA, agentA, callA } = await seedOrgAndAgent();
     const result = await executeTool(db, {
       toolName: "get_customer",
-      rawInput: { phone: "+14155550100" },
+      rawInput: {},
       context: ctx(orgA.id, agentA.id, callA.id),
     });
     expect(result).toEqual({ success: true, data: { found: false } });
   });
 
-  it("creates a customer, then finds it by phone", async () => {
+  it("creates a customer, then finds the caller by their own number", async () => {
     const { orgA, agentA, callA } = await seedOrgAndAgent();
     const created = await executeTool(db, {
       toolName: "create_customer",
-      rawInput: { name: "Jane Doe", phone: "+14155550101" },
+      rawInput: { name: "Jane Doe", phone: CALLER },
       context: ctx(orgA.id, agentA.id, callA.id),
     });
     expect(created.success).toBe(true);
 
     const found = await executeTool(db, {
       toolName: "get_customer",
-      rawInput: { phone: "+14155550101" },
+      rawInput: {},
       context: ctx(orgA.id, agentA.id, callA.id),
     });
     expect(found.success).toBe(true);
     if (found.success) {
       expect(found.data).toMatchObject({ found: true, name: "Jane Doe" });
     }
+  });
+
+  it("ignores a phone number supplied by the model and never reveals another customer", async () => {
+    const { orgA, agentA, callA } = await seedOrgAndAgent();
+    await executeTool(db, {
+      toolName: "create_customer",
+      rawInput: { name: "Someone Else", phone: "+14155550101" },
+      context: ctx(orgA.id, agentA.id, callA.id),
+    });
+
+    const result = await executeTool(db, {
+      toolName: "get_customer",
+      rawInput: { phone: "+14155550101" },
+      context: ctx(orgA.id, agentA.id, callA.id),
+    });
+    expect(result).toEqual({ success: true, data: { found: false } });
   });
 
   it("returns the existing customer instead of erroring on a duplicate phone", async () => {
@@ -158,16 +178,31 @@ describe("get_customer / create_customer", () => {
     const { orgA, agentA, callA, orgB, agentB, callB } = await seedOrgAndAgent();
     await executeTool(db, {
       toolName: "create_customer",
-      rawInput: { name: "Org A's customer", phone: "+14155550103" },
+      rawInput: { name: "Org A's customer", phone: CALLER },
       context: ctx(orgA.id, agentA.id, callA.id),
     });
 
     const foundInB = await executeTool(db, {
       toolName: "get_customer",
-      rawInput: { phone: "+14155550103" },
+      rawInput: {},
       context: ctx(orgB.id, agentB.id, callB.id),
     });
     expect(foundInB).toEqual({ success: true, data: { found: false } });
+  });
+
+  it("reports caller_id_unavailable for a withheld caller ID", async () => {
+    const { orgA, agentA, callA } = await seedOrgAndAgent();
+    await db.update(calls).set({ fromNumber: "anonymous" }).where(eq(calls.id, callA.id));
+
+    const result = await executeTool(db, {
+      toolName: "get_customer",
+      rawInput: {},
+      context: ctx(orgA.id, agentA.id, callA.id),
+    });
+    expect(result).toEqual({
+      success: true,
+      data: { found: false, reason: "caller_id_unavailable" },
+    });
   });
 
   it("stores the HubSpot contact id after syncing a new customer", async () => {
@@ -191,8 +226,8 @@ describe("get_customer / create_customer", () => {
   it("rejects a malformed phone number before touching the database", async () => {
     const { orgA, agentA, callA } = await seedOrgAndAgent();
     const result = await executeTool(db, {
-      toolName: "get_customer",
-      rawInput: { phone: "not-a-phone-number" },
+      toolName: "create_customer",
+      rawInput: { name: "Bad Number", phone: "not-a-phone-number" },
       context: ctx(orgA.id, agentA.id, callA.id),
     });
     expect(result.success).toBe(false);

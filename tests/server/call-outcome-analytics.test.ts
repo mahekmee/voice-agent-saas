@@ -125,7 +125,7 @@ describe("call outcome", () => {
     const { org, user, agent, call } = await seedOrgAgentAndCall();
     await executeTool(db, {
       toolName: "get_customer",
-      rawInput: { phone: "+14155550203" },
+      rawInput: {},
       context: ctx(org.id, agent.id, call.id),
     });
 
@@ -197,12 +197,12 @@ describe("analytics", () => {
     const { org, user, agent, call } = await seedOrgAgentAndCall();
     await executeTool(db, {
       toolName: "get_customer",
-      rawInput: { phone: "+14155550206" },
+      rawInput: {},
       context: ctx(org.id, agent.id, call.id),
     });
     await executeTool(db, {
       toolName: "get_customer",
-      rawInput: { phone: "not-valid" },
+      rawInput: "not-an-object",
       context: ctx(org.id, agent.id, call.id),
     });
 
