@@ -18,6 +18,8 @@ import { listApiKeys } from "@/server/services/api-key.service";
 import { ApiKeyManagement } from "./api-key-management";
 import { OrganizationInviteManagement } from "./organization-invite-management";
 import { listPendingOrganizationInvites } from "@/server/services/organization-invite.service";
+import { BusinessHoursForm } from "./business-hours-form";
+import { minutesToTimeString } from "@/lib/timezone";
 
 export const metadata: Metadata = {
   title: "Settings",
@@ -103,6 +105,24 @@ export default async function SettingsPage({
             <span className="text-sm text-muted">An owner or admin must connect HubSpot.</span>
           )}
         </div>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Business hours</CardTitle>
+          <CardDescription>
+            The agent only offers and books appointments inside these hours,
+            in this time zone. Callers hear times in this local time.
+          </CardDescription>
+        </CardHeader>
+        <BusinessHoursForm
+          timezone={organization.timezone}
+          start={minutesToTimeString(organization.businessHoursStartMinutes)}
+          end={minutesToTimeString(organization.businessHoursEndMinutes)}
+          businessDays={organization.businessDays}
+          timeZoneOptions={Intl.supportedValuesOf("timeZone")}
+          canEdit={canManageIntegrations}
+        />
       </Card>
 
       <Card>

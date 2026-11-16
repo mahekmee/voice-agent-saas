@@ -26,10 +26,26 @@ describe("buildAssistantPayload", () => {
   it("uses the agent's system prompt when set", () => {
     const agent = makeAgent({ systemPrompt: "You help customers book appointments." });
     const payload = buildAssistantPayload(agent, "https://example.com/api/voice/vapi/events");
-    expect(payload.model.messages[0]).toEqual({
-      role: "system",
-      content: "You help customers book appointments.",
-    });
+    expect(payload.model.messages[0].role).toBe("system");
+    expect(payload.model.messages[0].content.startsWith("You help customers book appointments.")).toBe(true);
+  });
+
+  it("appends standing date guidance so the model asks for today's date", () => {
+    const payload = buildAssistantPayload(makeAgent(), "https://example.com/api/voice/vapi/events");
+    expect(payload.model.messages[0].content).toContain("check_availability");
+    expect(payload.model.messages[0].content).toContain("today");
+  });
+
+  it("opens every call with an AI and recording disclosure", () => {
+    const payload = buildAssistantPayload(
+      makeAgent(),
+      "https://example.com/api/voice/vapi/events",
+      undefined,
+      { businessName: "Rivera Plumbing" },
+    );
+    expect(payload.firstMessage).toContain("Rivera Plumbing");
+    expect(payload.firstMessage).toContain("AI assistant");
+    expect(payload.firstMessage).toContain("recorded");
   });
 
   it("falls back to a generic prompt when no system prompt is set", () => {

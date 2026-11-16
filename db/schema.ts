@@ -152,6 +152,21 @@ export const organizations = pgTable("organizations", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   slug: text("slug").notNull(),
+  // Business hours are LOCAL wall-clock time in `timezone` (an IANA
+  // name). Appointments themselves are stored as UTC instants; these
+  // columns only decide which instants are bookable.
+  timezone: text("timezone").notNull().default("America/New_York"),
+  businessHoursStartMinutes: integer("business_hours_start_minutes")
+    .notNull()
+    .default(540),
+  businessHoursEndMinutes: integer("business_hours_end_minutes")
+    .notNull()
+    .default(1020),
+  // ISO weekdays: 1 = Monday ... 7 = Sunday.
+  businessDays: integer("business_days")
+    .array()
+    .notNull()
+    .default(sql`'{1,2,3,4,5}'::integer[]`),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

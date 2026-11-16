@@ -110,6 +110,46 @@ export async function getOrganization(
   return organization;
 }
 
+/**
+ * Sets the workspace's local time zone and bookable business hours.
+ * Owners and admins only: these hours decide when the agent is allowed
+ * to book appointments on the business's calendar.
+ */
+export async function updateBusinessSchedule(
+  db: Database,
+  params: {
+    organizationId: string;
+    userId: string;
+    timezone: string;
+    businessHoursStartMinutes: number;
+    businessHoursEndMinutes: number;
+    businessDays: number[];
+  },
+): Promise<Organization> {
+  await requireMembership(db, {
+    organizationId: params.organizationId,
+    userId: params.userId,
+    allowedRoles: ["owner", "admin"],
+  });
+
+  const [organization] = await db
+    .update(organizations)
+    .set({
+      timezone: params.timezone,
+      businessHoursStartMinutes: params.businessHoursStartMinutes,
+      businessHoursEndMinutes: params.businessHoursEndMinutes,
+      businessDays: params.businessDays,
+      updatedAt: new Date(),
+    })
+    .where(eq(organizations.id, params.organizationId))
+    .returning();
+
+  if (!organization) {
+    throw new NotFoundError("Organization");
+  }
+  return organization;
+}
+
 /** All members of an organization, for the settings/members list. */
 export async function listOrganizationMembers(
   db: Database,

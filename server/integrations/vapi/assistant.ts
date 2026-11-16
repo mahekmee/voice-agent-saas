@@ -3,6 +3,7 @@ import type { Agent } from "@/db/schema";
 import { vapiRequest } from "@/server/integrations/vapi/client";
 import { buildVapiToolDefinitions, type VapiFunctionDefinition } from "@/server/tools/registry";
 import { ensureToolsRegistered } from "@/server/tools/definitions";
+import { buildDisclosureGreeting, CALL_GUIDANCE } from "@/server/tools/call-guidance";
 
 interface VapiVoiceConfig {
   provider: string;
@@ -53,22 +54,25 @@ export function buildAssistantPayload(
   agent: Agent,
   serverUrl: string,
   knowledgeToolId?: string | null,
+  options: { businessName?: string | null } = {},
 ): VapiAssistantPayload {
   ensureToolsRegistered();
 
   const basePrompt = agent.systemPrompt?.trim() || `You are ${agent.name}, a helpful phone assistant.`;
   const hasKnowledgeTool = Boolean(knowledgeToolId);
+  const knowledgeGuidance = hasKnowledgeTool
+    ? "\n\nUse the knowledge base query tool to answer relevant questions about the company. If the documents do not contain the answer, say you don't know rather than guessing."
+    : "";
   const payload: VapiAssistantPayload = {
     name: agent.name,
+    firstMessage: buildDisclosureGreeting(options.businessName),
     model: {
       provider: "openai",
       model: "gpt-4o-mini",
       messages: [
         {
           role: "system",
-          content: hasKnowledgeTool
-            ? `${basePrompt}\n\nUse the knowledge base query tool to answer relevant questions about the company. If the documents do not contain the answer, say you don't know rather than guessing.`
-            : basePrompt,
+          content: `${basePrompt}${knowledgeGuidance}\n\n${CALL_GUIDANCE}`,
         },
       ],
       tools: buildVapiToolDefinitions(),
@@ -109,8 +113,9 @@ export async function syncAssistantWithVapi(
   agent: Agent,
   serverUrl: string,
   knowledgeToolId?: string | null,
+  options: { businessName?: string | null } = {},
 ): Promise<string> {
-  const payload = buildAssistantPayload(agent, serverUrl, knowledgeToolId);
+  const payload = buildAssistantPayload(agent, serverUrl, knowledgeToolId, options);
 
   const response = agent.vapiAssistantId
     ? await vapiRequest<VapiAssistantResponse>(`/assistant/${agent.vapiAssistantId}`, {

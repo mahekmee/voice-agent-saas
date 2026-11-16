@@ -33,6 +33,10 @@ const SCHEMA_SQL = `
     id uuid primary key default gen_random_uuid(),
     name text not null,
     slug text not null,
+    timezone text not null default 'America/New_York',
+    business_hours_start_minutes integer not null default 540,
+    business_hours_end_minutes integer not null default 1020,
+    business_days integer[] not null default '{1,2,3,4,5}'::integer[],
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()
   );
