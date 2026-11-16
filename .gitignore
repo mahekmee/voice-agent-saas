@@ -12,7 +12,6 @@
 
 #cross-env
 .env
-.env.example
 node_modules/
 .next/
 .env
@@ -23,9 +22,6 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
-
-.env.example
-package-lock.json
 
 
 # testing
@@ -50,6 +46,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
