@@ -15,6 +15,13 @@ is NOT implemented. Agents can also use Vapi-managed, per-agent knowledge
 bases sourced from uploaded documents. A read-only, versioned public API is
 available with workspace API keys — see "Public API" below.
 
+**Early-access mode (the default).** SageLine is run as a managed,
+"done for you" service during the pilot: public sign-up is closed, the
+SageLine team (platform operators) provisions each client workspace and
+phone number, outbound campaigns and the custom OpenAI Realtime voice path
+are switched off behind feature flags, and every workspace has a monthly
+call-minute cap. See "Early-access operations" below.
+
 The public landing page (`/`) presents the product and captures early-access
 leads, and the dashboard shows a derived first-run onboarding checklist.
 
@@ -216,8 +223,12 @@ real external systems and are the most abuse-sensitive:
 
 `check_availability` and `book_appointment` use the workspace's connected
 Google primary calendar for busy-time checks and event creation. The
-appointment records remain in our database too; availability is limited to
-the existing fixed 9am-5pm UTC schedule. When a workspace connects
+appointment records remain in our database too. Availability follows each
+workspace's own time zone, business hours, and business days (Settings →
+Business hours); slots are generated in local time, DST-aware, and
+`book_appointment` refuses times in the past or outside those hours.
+`check_availability` returns today's local date and time zone, which is how
+the model learns the date. When a workspace connects
 HubSpot, customer upserts create/update HubSpot contacts using phone
 number matching, customer lookups can import a matching HubSpot contact,
 and creating a work order creates a HubSpot deal associated with that
@@ -330,6 +341,11 @@ cp .env.example .env
 | `CAMPAIGN_CRON_SECRET` | campaigns          | Shared secret for `POST /api/internal/campaigns/tick`. If unset, that endpoint returns 404 |
 | `ADMIN_USERNAME`       | admin              | HTTP Basic auth username for `/api/admin/demo-requests`. If unset, that endpoint returns 404 |
 | `ADMIN_PASSWORD`       | admin              | HTTP Basic auth password for `/api/admin/demo-requests` |
+| `PLATFORM_OPERATOR_EMAILS` | early access   | Comma-separated emails of the people running the service (see "Early-access operations") |
+| `ALLOW_PUBLIC_SIGNUP`  | early access       | `true` re-opens self-service sign-up. Unset = invite-only |
+| `FEATURE_OUTBOUND_CAMPAIGNS` | flags        | `true` enables outbound campaigns. Off by default (no DNC/opt-out or calling windows yet) |
+| `FEATURE_OPENAI_REALTIME` | flags           | `true` enables the custom Media Streams + OpenAI Realtime voice path. Off by default (not yet live-tested) |
+| `CRON_SECRET`          | cron               | Bearer secret Vercel Cron sends to `GET /api/internal/cron/maintenance`. If unset, that endpoint returns 404 |
 
 No real secrets are committed anywhere in this repo; `.env` is gitignored.
 
@@ -340,15 +356,10 @@ npm run db:migrate   # apply committed migrations to the configured Postgres dat
 ```
 
 When changing the schema, run `npm run db:generate` to create a migration
-under `db/migrations`, then apply it with `npm run db:migrate`. For local
-development, `npm run db:push` can sync the schema directly without creating
-a migration.
-
-> **Pending in this tree:** `db/migrations/0001_loud_mariko_yashida.sql`
-> (adding `demo_requests`, `email_outbox`, and `rate_limit_counters`) has
-> been generated but **not applied** — the database was unreachable from the
-> environment this change was made in. Run `npm run db:migrate` as a release
-> step before deploying.
+under `db/migrations`, then apply it with `npm run db:migrate`. The committed
+migrations (`0000`–`0005`) contain the entire schema; `npm run db:migrate` is
+the release step for every deploy. (`npm run db:push` is only a local
+shortcut and is never needed for the features below.)
 
 ### 4. Run the dev server
 
@@ -400,8 +411,9 @@ Custom orchestration is selected per agent under **Agents → Voice
 orchestration**. It currently supports inbound calls only. The Twilio number
 must still send its Voice webhook to
 `${APP_URL}/api/voice/twilio/inbound`; unlike Vapi agents, it does not need a
-Vapi assistant or imported Vapi phone-number id. Apply the schema update
-with `npm run db:push` before enabling this mode.
+Vapi assistant or imported Vapi phone-number id. This mode is behind
+`FEATURE_OPENAI_REALTIME=true`; while the flag is off, the option is hidden
+and agents already set to it are answered by Vapi instead.
 
 Set `OPENAI_API_KEY`, `MEDIA_STREAMS_URL`, and `MEDIA_STREAMS_SECRET` in both
 the Next.js and Media Streams service environments. `MEDIA_STREAMS_URL`
@@ -462,13 +474,14 @@ and apply the latest database schema before using this feature.
    node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
    ```
 
-3. Apply the schema with `npm run db:push`.
+3. Apply migrations with `npm run db:migrate`.
 4. Sign in as a workspace owner or admin, open **Settings**, and select
    **Connect Google Calendar**. The integration uses the Google account's
    primary calendar, checks its busy periods, and creates an event for each
-   confirmed booking. The existing business-hours window remains 9am-5pm
-   UTC. Calendar tools report an error if no calendar is connected; they do
-   not silently fall back to local-only availability.
+   confirmed booking. Set the workspace's time zone and hours under
+   **Settings → Business hours**. Calendar tools report an error if no
+   calendar is connected; they do not silently fall back to local-only
+   availability.
 
 ### 7. Connect HubSpot CRM (optional)
 
@@ -485,7 +498,7 @@ and apply the latest database schema before using this feature.
    node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
    ```
 
-4. Apply the schema with `npm run db:push`, sign in to this app as a
+4. Apply migrations with `npm run db:migrate`, sign in to this app as a
    workspace owner or admin, open **Settings**, and select **Connect
    HubSpot**. The connected HubSpot account's default open deal stage is
    used for newly created jobs.
@@ -594,6 +607,12 @@ admin to copy and send by hand. Nothing is silently dropped either way.
 
 ### 12. Campaign scheduling and retries
 
+> Outbound campaigns are **off by default** (`FEATURE_OUTBOUND_CAMPAIGNS`).
+> There is no do-not-call / opt-out list and no recipient-local calling
+> window yet, both of which US telemarketing rules (TCPA) require. While
+> the flag is off every campaign mutation is refused in the service layer,
+> the tick is a no-op, and the pages show "coming soon".
+
 Outbound campaigns are dispatched by a scheduler, not only by a button in
 the UI.
 
@@ -626,6 +645,57 @@ endpoint returns `404`. The UI still offers a manual "Call next contact",
 which uses the same claim path and therefore respects the same schedule and
 pacing.
 
+### Early-access operations
+
+SageLine runs as a managed service during the pilot. The people running it
+are **platform operators**, listed in `PLATFORM_OPERATOR_EMAILS`.
+
+**Onboarding a client**
+
+1. Create your operator account at `/register` (it stays open to operator
+   emails only — expand "SageLine team member?").
+2. **Settings → Provision a client workspace**: enter the client's business
+   name and time zone. You become its owner and are switched into it.
+3. Buy the client's Twilio number on the platform account, point its voice
+   webhook at `${APP_URL}/api/voice/twilio/inbound`, import it into Vapi,
+   and register it under **Phone Numbers** (operator-only).
+4. Create the agent, write its prompt, add a transfer number, upload
+   documents, and **Sync to Vapi**.
+5. Set **Business hours** and, if needed, the **monthly minute limit**.
+6. Invite the client from **Settings → Members** as an **admin**, so they
+   can connect their own Google Calendar / HubSpot.
+7. Place test calls before handing over the number.
+
+**What the controls do**
+
+- Public sign-up is closed unless `ALLOW_PUBLIC_SIGNUP=true`; this is
+  enforced in `registerUser`, not just hidden in the UI. Visitors are sent
+  to "Request a demo".
+- Only operators can register phone numbers, and a Vapi phone-number id
+  can back only one number. All tenants share the platform Twilio/Vapi
+  accounts, so this is what stops one workspace using another's caller ID.
+- `get_customer` and `send_sms` act only on the person on the call (taken
+  from our call row), never on a number the model supplies.
+- Each workspace has a monthly minute limit (default 500). At the limit,
+  new inbound calls are forwarded to the agent's transfer number (or hear a
+  polite message) instead of starting an AI call. Each Vapi call is capped
+  at 15 minutes. Usage is shown to everyone in Settings.
+- Every call opens with "I'm an AI assistant, and this call may be
+  recorded."
+
+**Scheduled jobs**
+
+`vercel.json` runs `GET /api/internal/cron/maintenance` once a day (the
+most Vercel's Hobby plan allows). Set `CRON_SECRET` in Vercel. It delivers
+pending invitation emails, prunes old rate-limit rows, and runs the
+campaign tick when campaigns are enabled. On a paid plan you can tighten
+the schedule to every few minutes.
+
+**Health**
+
+`GET /api/health` returns `200 {"status":"ok"}` when the database is
+reachable and `503` otherwise — point an uptime monitor at it.
+
 ### 13. Run tests
 
 ```bash
@@ -645,7 +715,20 @@ npm run build
 
 ## What has NOT been implemented yet
 
-- Configurable business hours and time zones for appointment availability
+**Before the first paying pilot, still open:**
+
+- **A live call has not been placed yet.** The Vapi request/response shapes
+  (phone-call-bypass, assistant `serverUrl`/secret, `tool-calls` payload,
+  `endedReason`, transcript delivery) must be verified and fixed against
+  real webhook payloads on a staging deployment.
+- Billing and payment collection (Stripe); the monthly minute limit is a
+  manual, operator-set guard rather than a plan.
+- Do-not-call / opt-out handling and recipient-local calling windows —
+  required before `FEATURE_OUTBOUND_CAMPAIGNS` can be turned on.
+- Email verification, password reset, member removal, and server-side
+  session revocation.
+- Error tracking (e.g. Sentry) and alerting.
+
 - Calendar provider alternatives (for now, only Google Calendar is supported)
 - HubSpot bulk backfill for pre-existing jobs, and multi-provider CRM support
 - A generic, user-configurable workflow engine
