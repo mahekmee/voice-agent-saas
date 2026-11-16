@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "phone_numbers_vapi_phone_number_id_unique" ON "phone_numbers" USING btree ("vapi_phone_number_id");

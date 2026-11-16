@@ -19,6 +19,8 @@ import { ApiKeyManagement } from "./api-key-management";
 import { OrganizationInviteManagement } from "./organization-invite-management";
 import { listPendingOrganizationInvites } from "@/server/services/organization-invite.service";
 import { BusinessHoursForm } from "./business-hours-form";
+import { ProvisionWorkspaceForm } from "./provision-workspace-form";
+import { isPlatformOperator } from "@/server/platform";
 import { minutesToTimeString } from "@/lib/timezone";
 
 export const metadata: Metadata = {
@@ -39,6 +41,7 @@ export default async function SettingsPage({
     hubspotConnection,
     apiKeys,
     invites,
+    isOperator,
   ] = await Promise.all([
     searchParams,
     getOrganization(db, { organizationId, userId: user.id }),
@@ -55,7 +58,9 @@ export default async function SettingsPage({
     role === "owner" || role === "admin"
       ? listPendingOrganizationInvites(db, { organizationId, userId: user.id })
       : Promise.resolve([]),
+    isPlatformOperator(db, user.id),
   ]);
+  const timeZoneOptions = Intl.supportedValuesOf("timeZone");
   const isCalendarConnected = calendarConnection.length > 0;
   const canManageIntegrations = role === "owner" || role === "admin";
 
@@ -65,6 +70,20 @@ export default async function SettingsPage({
         <h1 className="text-xl font-semibold text-foreground">Settings</h1>
         <p className="text-sm text-muted">Workspace details, access, and integrations.</p>
       </div>
+
+      {isOperator && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Provision a client workspace</CardTitle>
+            <CardDescription>
+              Platform operator only. Creates a new workspace that you own and
+              switches you into it. Configure the agent, number, and hours,
+              then invite the client below as an admin.
+            </CardDescription>
+          </CardHeader>
+          <ProvisionWorkspaceForm timeZoneOptions={timeZoneOptions} />
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
@@ -120,7 +139,7 @@ export default async function SettingsPage({
           start={minutesToTimeString(organization.businessHoursStartMinutes)}
           end={minutesToTimeString(organization.businessHoursEndMinutes)}
           businessDays={organization.businessDays}
-          timeZoneOptions={Intl.supportedValuesOf("timeZone")}
+          timeZoneOptions={timeZoneOptions}
           canEdit={canManageIntegrations}
         />
       </Card>

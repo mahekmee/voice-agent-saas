@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDatabase, type TestDatabase } from "../db-test-helper";
 import { authenticateUser, registerUser } from "@/server/services/auth.service";
 import { EmailTakenError, InvalidCredentialsError } from "@/server/errors";
+import { SignupClosedError } from "@/server/platform";
 import { organizationMembers, users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 
@@ -9,6 +10,36 @@ let db: TestDatabase;
 
 beforeEach(async () => {
   db = await createTestDatabase();
+  // These tests cover the self-service path; the closed-by-default
+  // behaviour has its own describe block below.
+  vi.stubEnv("ALLOW_PUBLIC_SIGNUP", "true");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("closed sign-up (the early-access default)", () => {
+  const input = {
+    name: "Pat Visitor",
+    email: "pat@example.com",
+    password: "correct-Horse1",
+    organizationName: "Pat's Plumbing",
+  };
+
+  it("rejects self-service registration when public sign-up is off", async () => {
+    vi.stubEnv("ALLOW_PUBLIC_SIGNUP", "");
+    vi.stubEnv("PLATFORM_OPERATOR_EMAILS", "");
+    await expect(registerUser(db, input)).rejects.toBeInstanceOf(SignupClosedError);
+    expect(await db.select().from(users)).toHaveLength(0);
+  });
+
+  it("still lets a platform operator create their account", async () => {
+    vi.stubEnv("ALLOW_PUBLIC_SIGNUP", "");
+    vi.stubEnv("PLATFORM_OPERATOR_EMAILS", "ops@sageline.test, PAT@example.com");
+    const result = await registerUser(db, input);
+    expect(result.user.email).toBe("pat@example.com");
+  });
 });
 
 describe("auth service", () => {

@@ -29,6 +29,13 @@
       "when": 1794815418633,
       "tag": "0003_business_hours",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794815918091,
+      "tag": "0004_unique_vapi_phone_number_id",
+      "breakpoints": true
     }
   ]
 }

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { BRAND } from "@/lib/brand";
+import { isPublicSignupEnabled } from "@/server/platform";
 
-const COLUMNS = [
+const columns = (signupOpen: boolean) => [
   {
     title: "Product",
     links: [
@@ -16,13 +17,17 @@ const COLUMNS = [
     title: "Get started",
     links: [
       { href: "/login", label: "Log in" },
-      { href: "/register", label: "Create a workspace" },
-      { href: "/api/v1/agents", label: "Public API" },
+      signupOpen
+        ? { href: "/register", label: "Create a workspace" }
+        : { href: "/#request-demo", label: "Join early access" },
+      { href: "/terms", label: "Terms of Service" },
+      { href: "/privacy", label: "Privacy Policy" },
     ],
   },
-] as const;
+];
 
 export function MarketingFooter() {
+  const COLUMNS = columns(isPublicSignupEnabled());
   return (
     <footer className="relative border-t border-border bg-surface">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">

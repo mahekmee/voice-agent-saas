@@ -165,6 +165,7 @@ const SCHEMA_SQL = `
   );
   create unique index phone_numbers_twilio_sid_unique on phone_numbers (twilio_number_sid);
   create unique index phone_numbers_e164_unique on phone_numbers (e164_number);
+  create unique index phone_numbers_vapi_phone_number_id_unique on phone_numbers (vapi_phone_number_id);
 
   create table campaigns (
     id uuid primary key default gen_random_uuid(),

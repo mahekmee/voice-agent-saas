@@ -6,11 +6,14 @@ import { db } from "@/db";
 import { createSessionCookie } from "@/lib/session";
 import { requireCurrentContext, requireCurrentUser } from "@/server/auth/current-user";
 import { AppError } from "@/server/errors";
+import * as z from "zod";
 import {
+  provisionWorkspace,
   requireMembership,
   updateBusinessSchedule,
 } from "@/server/services/organization.service";
 import { businessScheduleSchema } from "@/server/validation/business-hours";
+import { isValidTimeZone } from "@/lib/timezone";
 
 /**
  * Switches which organization the session is "acting as". Re-checks
@@ -72,4 +75,49 @@ export async function updateBusinessScheduleAction(
 
   revalidatePath("/settings");
   return { ok: true, message: "Business hours saved." };
+}
+
+const provisionWorkspaceSchema = z.object({
+  name: z.string().trim().min(2, "Enter the client's business name.").max(100),
+  timezone: z
+    .string()
+    .trim()
+    .refine(isValidTimeZone, "Choose a valid time zone, e.g. America/Chicago."),
+});
+
+export type ProvisionWorkspaceFormState =
+  | { message?: string; errors?: Record<string, string[] | undefined> }
+  | undefined;
+
+/** Platform operators only: create a client workspace and switch into it. */
+export async function provisionWorkspaceAction(
+  _previous: ProvisionWorkspaceFormState,
+  formData: FormData,
+): Promise<ProvisionWorkspaceFormState> {
+  const parsed = provisionWorkspaceSchema.safeParse({
+    name: formData.get("name"),
+    timezone: formData.get("timezone"),
+  });
+  if (!parsed.success) {
+    return { errors: parsed.error.flatten().fieldErrors };
+  }
+
+  const user = await requireCurrentUser();
+  let organizationId: string;
+  try {
+    const organization = await provisionWorkspace(db, {
+      userId: user.id,
+      name: parsed.data.name,
+      timezone: parsed.data.timezone,
+    });
+    organizationId = organization.id;
+  } catch (error) {
+    if (error instanceof AppError) {
+      return { message: error.message };
+    }
+    throw error;
+  }
+
+  await createSessionCookie({ userId: user.id, activeOrganizationId: organizationId });
+  redirect("/settings");
 }

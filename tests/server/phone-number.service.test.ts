@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDatabase, type TestDatabase } from "../db-test-helper";
 import { agents, organizationMembers, organizations, users } from "@/db/schema";
 import {
@@ -8,17 +8,30 @@ import {
   resolvePhoneNumberForInboundCall,
 } from "@/server/services/phone-number.service";
 import { ConflictError, NotAMemberError, NotFoundError } from "@/server/errors";
+import { PlatformOperatorRequiredError } from "@/server/platform";
 
 let db: TestDatabase;
 
-async function seedOrgWithMember() {
+const operatorEmails: string[] = [];
+
+/**
+ * Seeds an organization with one member. By default that member is a
+ * platform operator, because registering numbers is operator-only.
+ */
+async function seedOrgWithMember(options: { operator?: boolean } = {}) {
+  const operator = options.operator ?? true;
   const [org] = await db
     .insert(organizations)
     .values({ name: "Acme Inc", slug: `acme-${crypto.randomUUID()}` })
     .returning();
+  const email = `${crypto.randomUUID()}@example.com`;
+  if (operator) {
+    operatorEmails.push(email);
+    vi.stubEnv("PLATFORM_OPERATOR_EMAILS", operatorEmails.join(","));
+  }
   const [user] = await db
     .insert(users)
-    .values({ email: `${crypto.randomUUID()}@example.com`, name: "Ada", passwordHash: "x" })
+    .values({ email, name: "Ada", passwordHash: "x" })
     .returning();
   await db
     .insert(organizationMembers)
@@ -33,9 +46,52 @@ async function seedAgent(organizationId: string, name = "Front Desk") {
 
 beforeEach(async () => {
   db = await createTestDatabase();
+  operatorEmails.length = 0;
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe("phone number service", () => {
+  it("refuses to let a non-operator workspace member register a number", async () => {
+    const { org, user } = await seedOrgWithMember({ operator: false });
+
+    await expect(
+      createPhoneNumber(db, {
+        organizationId: org.id,
+        userId: user.id,
+        input: { twilioNumberSid: "PN5555555555", e164Number: "+14155555555" },
+      }),
+    ).rejects.toBeInstanceOf(PlatformOperatorRequiredError);
+  });
+
+  it("rejects reusing a Vapi phone number id across workspaces", async () => {
+    const { org: orgA, user: userA } = await seedOrgWithMember();
+    const { org: orgB, user: userB } = await seedOrgWithMember();
+    await createPhoneNumber(db, {
+      organizationId: orgA.id,
+      userId: userA.id,
+      input: {
+        twilioNumberSid: "PN6666666666",
+        e164Number: "+14155556666",
+        vapiPhoneNumberId: "vapi-number-1",
+      },
+    });
+
+    await expect(
+      createPhoneNumber(db, {
+        organizationId: orgB.id,
+        userId: userB.id,
+        input: {
+          twilioNumberSid: "PN7777777777",
+          e164Number: "+14155557777",
+          vapiPhoneNumberId: "vapi-number-1",
+        },
+      }),
+    ).rejects.toBeInstanceOf(ConflictError);
+  });
+
   it("registers a phone number scoped to the organization", async () => {
     const { org, user } = await seedOrgWithMember();
 

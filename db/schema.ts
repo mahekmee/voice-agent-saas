@@ -516,6 +516,11 @@ export const phoneNumbers = pgTable("phone_numbers", {
     table.twilioNumberSid,
   ),
   e164Unique: uniqueIndex("phone_numbers_e164_unique").on(table.e164Number),
+  // One Vapi phone-number id may back only one registered number, so a
+  // workspace can never place calls with another workspace's caller ID.
+  vapiPhoneNumberIdUnique: uniqueIndex("phone_numbers_vapi_phone_number_id_unique").on(
+    table.vapiPhoneNumberId,
+  ),
 }));
 
 export const campaigns = pgTable("campaigns", {

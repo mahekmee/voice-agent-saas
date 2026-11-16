@@ -21,6 +21,7 @@ import { Reveal } from "@/components/marketing/reveal";
 import { MarketingFooter } from "@/components/marketing/site-footer";
 import { MarketingHeader } from "@/components/marketing/site-header";
 import { getCurrentUser } from "@/server/auth/current-user";
+import { isPublicSignupEnabled } from "@/server/platform";
 
 export const metadata: Metadata = {
   title: "AI phone agents for service businesses",
@@ -105,10 +106,11 @@ const STEPS = [
 
 export default async function LandingPage() {
   const user = await getCurrentUser();
+  const signupOpen = isPublicSignupEnabled();
 
   return (
     <>
-      <MarketingHeader />
+      <MarketingHeader signupOpen={signupOpen} />
 
       <main className="flex-1 overflow-hidden">
         {/* Hero */}
@@ -215,14 +217,19 @@ export default async function LandingPage() {
                       className="font-medium text-accent underline-offset-4 hover:underline"
                     >
                       Log in
-                    </Link>{" "}
-                    or{" "}
-                    <Link
-                      href="/register"
-                      className="font-medium text-accent underline-offset-4 hover:underline"
-                    >
-                      create a workspace
                     </Link>
+                    {signupOpen && (
+                      <>
+                        {" "}
+                        or{" "}
+                        <Link
+                          href="/register"
+                          className="font-medium text-accent underline-offset-4 hover:underline"
+                        >
+                          create a workspace
+                        </Link>
+                      </>
+                    )}
                   </>
                 )}
               </p>
@@ -608,8 +615,9 @@ export default async function LandingPage() {
                   Already have an account?
                 </h3>
                 <p className="mt-2 text-sm text-muted">
-                  Sign in to your workspace, or create a new one to try the
-                  setup flow.
+                  {signupOpen
+                    ? "Sign in to your workspace, or create a new one to try the setup flow."
+                    : "Sign in to your workspace. New here? Request a demo and we'll set your workspace up for you."}
                 </p>
                 <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                   <Link
@@ -619,12 +627,14 @@ export default async function LandingPage() {
                     Log in
                     <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
                   </Link>
-                  <Link
-                    href="/register"
-                    className="inline-flex items-center justify-center rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-all duration-300 hover:-translate-y-0.5 hover:border-accent/40"
-                  >
-                    Create a workspace
-                  </Link>
+                  {signupOpen && (
+                    <Link
+                      href="/register"
+                      className="inline-flex items-center justify-center rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-all duration-300 hover:-translate-y-0.5 hover:border-accent/40"
+                    >
+                      Create a workspace
+                    </Link>
+                  )}
                 </div>
               </div>
             </Reveal>

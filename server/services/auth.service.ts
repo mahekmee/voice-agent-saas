@@ -5,6 +5,7 @@ import { hashPassword, verifyPassword } from "@/lib/password";
 import { slugify } from "@/lib/slug";
 import { EmailTakenError, InvalidCredentialsError } from "@/server/errors";
 import type { LoginInput, RegisterInput } from "@/server/validation/auth";
+import { assertSignupAllowed } from "@/server/platform";
 
 export interface AuthenticatedUser {
   id: string;
@@ -21,11 +22,16 @@ export interface RegisterResult {
  * Creates a brand-new user AND their first organization together, in a
  * single transaction, with the user set as `owner`. Invite-based
  * registration is handled separately by organization-invite.service.ts.
+ *
+ * While public sign-up is closed (the default — see server/platform.ts),
+ * only platform operators may create an account this way.
  */
 export async function registerUser(
   db: Database,
   input: RegisterInput,
 ): Promise<RegisterResult> {
+  assertSignupAllowed(input.email);
+
   const existing = await db
     .select({ id: users.id })
     .from(users)
