@@ -1,4 +1,5 @@
 import { db } from "@/db";
+import { bearerMatches } from "@/server/secure-compare";
 import { drainEmailOutbox } from "@/server/services/email-outbox.service";
 
 /**
@@ -24,8 +25,7 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  const authorization = request.headers.get("authorization");
-  if (authorization !== `Bearer ${secret}`) {
+  if (!bearerMatches(request.headers.get("authorization"), secret)) {
     return Response.json(
       { error: { message: "Unauthorized." } },
       { status: 401 },

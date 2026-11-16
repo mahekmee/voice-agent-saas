@@ -1,4 +1,5 @@
 import { db } from "@/db";
+import { bearerMatches } from "@/server/secure-compare";
 import { isOutboundCampaignsEnabled } from "@/lib/features";
 import { runCampaignTick } from "@/server/services/campaign-dispatch.service";
 
@@ -25,7 +26,7 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  if (request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!bearerMatches(request.headers.get("authorization"), secret)) {
     return Response.json(
       { error: { message: "Unauthorized." } },
       { status: 401 },
