@@ -104,17 +104,17 @@ export async function getOnboardingStatus(
     },
     {
       id: "sync_agent",
-      title: "Sync the agent to Vapi",
+      title: "Put the agent live",
       description:
-        "Sync pushes your agent's prompt and voice to the voice runtime that will answer calls.",
+        "Syncing sends the agent's instructions and voice to the service that answers your calls.",
       href: "/agents",
       complete: hasSyncedAgent,
     },
     {
       id: "register_number",
-      title: "Register your Twilio number",
+      title: "Connect a phone number",
       description:
-        "Add the Twilio number you want the agent to answer on. You'll need its Number SID.",
+        "The number your callers will ring. During early access the SageLine team sets it up for you.",
       href: "/phone-numbers",
       complete: hasNumber,
     },
@@ -122,7 +122,7 @@ export async function getOnboardingStatus(
       id: "assign_number",
       title: "Point the number at an agent",
       description:
-        "Assign the number to the agent that should answer it, so inbound calls route correctly.",
+        "Choose which agent answers the number, so every call reaches the right place.",
       href: "/phone-numbers",
       complete: hasAssignedNumber,
     },
