@@ -6,6 +6,7 @@ import { listAgents } from "@/server/services/agent.service";
 import { listPhoneNumbers } from "@/server/services/phone-number.service";
 import { CreatePhoneNumberForm } from "./create-phone-number-form";
 import { AssignAgentSelect } from "./assign-agent-select";
+import { isPlatformOperator } from "@/server/platform";
 
 export const metadata: Metadata = {
   title: "Phone Numbers",
@@ -18,9 +19,10 @@ const STATUS_STYLES: Record<string, string> = {
 
 export default async function PhoneNumbersPage() {
   const { user, organizationId } = await requireCurrentContext();
-  const [phoneNumbers, agents] = await Promise.all([
+  const [phoneNumbers, agents, isOperator] = await Promise.all([
     listPhoneNumbers(db, { organizationId, userId: user.id }),
     listAgents(db, { organizationId, userId: user.id }),
+    isPlatformOperator(db, user.id),
   ]);
 
   return (
@@ -28,27 +30,35 @@ export default async function PhoneNumbersPage() {
       <div>
         <h1 className="text-xl font-semibold text-foreground">Phone Numbers</h1>
         <p className="text-sm text-muted">
-          Register a Twilio number you own and assign it to an agent. See the
-          README for the manual Twilio/Vapi setup this requires.
+          {isOperator
+            ? "Register a Twilio number on the platform account and assign it to an agent. See the README for the manual Twilio/Vapi setup this requires."
+            : "Your SageLine onboarding team sets up your phone number. Choose which agent answers it below."}
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Register a phone number</CardTitle>
-          <CardDescription>
-            You&apos;ll need the Twilio number SID and, once you&apos;ve
-            imported the number into Vapi, its Vapi phone number ID.
-          </CardDescription>
-        </CardHeader>
-        <CreatePhoneNumberForm agents={agents} />
-      </Card>
+      {isOperator && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Register a phone number</CardTitle>
+            <CardDescription>
+              Platform operator only. You&apos;ll need the Twilio number SID
+              and, once you&apos;ve imported the number into Vapi, its Vapi
+              phone number ID.
+            </CardDescription>
+          </CardHeader>
+          <CreatePhoneNumberForm agents={agents} />
+        </Card>
+      )}
 
       {phoneNumbers.length === 0 ? (
         <Card className="items-center text-center">
           <CardHeader>
             <CardTitle>No phone numbers yet</CardTitle>
-            <CardDescription>Register one above to get started.</CardDescription>
+            <CardDescription>
+              {isOperator
+                ? "Register one above to get started."
+                : "We'll add your number during onboarding."}
+            </CardDescription>
           </CardHeader>
         </Card>
       ) : (

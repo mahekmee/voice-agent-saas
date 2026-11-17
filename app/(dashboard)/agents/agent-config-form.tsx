@@ -22,17 +22,21 @@ export function AgentConfigForm({
   systemPrompt,
   transferNumber,
   voiceProvider,
+  realtimeEnabled = false,
 }: {
   agentId: string;
   systemPrompt: string | null;
   transferNumber: string | null;
   voiceProvider: "vapi" | "openai_realtime";
+  realtimeEnabled?: boolean;
 }) {
   const [state, formAction] = useActionState(updateAgentConfigAction, undefined);
 
   return (
     <form action={formAction} className="flex flex-col gap-3 border-t border-border pt-3">
       <input type="hidden" name="agentId" value={agentId} />
+      {!realtimeEnabled && <input type="hidden" name="voiceProvider" value="vapi" />}
+      {realtimeEnabled && (
       <div className="flex flex-col gap-1">
         <Label htmlFor={`voiceProvider-${agentId}`}>Voice orchestration</Label>
         <select
@@ -48,6 +52,7 @@ export function AgentConfigForm({
           Custom voice requires a running Media Streams service and OpenAI API credentials.
         </p>
       </div>
+      )}
       <div>
         <Label htmlFor={`systemPrompt-${agentId}`}>System prompt</Label>
         <textarea

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { Topbar } from "@/components/dashboard/topbar";
+import { isOutboundCampaignsEnabled } from "@/lib/features";
 import {
   getActiveOrganizationId,
   getCurrentUserOrganizations,
@@ -33,12 +34,13 @@ export default async function DashboardLayout({
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar />
+      <Sidebar showCampaigns={isOutboundCampaignsEnabled()} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
           userEmail={user.email}
           organizations={organizations}
           activeOrganizationId={organizationId}
+          showCampaigns={isOutboundCampaignsEnabled()}
         />
         <main className="flex-1 animate-fade-in bg-background px-4 py-6 sm:px-8 sm:py-8">
           {children}

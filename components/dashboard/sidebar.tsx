@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
-import { NAV_ITEMS } from "@/components/dashboard/nav-items";
+import { visibleNavItems } from "@/components/dashboard/nav-items";
 import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 
-export function Sidebar() {
+export function Sidebar({ showCampaigns = false }: { showCampaigns?: boolean }) {
   const pathname = usePathname();
 
   return (
@@ -22,7 +22,7 @@ export function Sidebar() {
         </Link>
       </div>
       <nav className="flex flex-col gap-0.5 px-3" aria-label="Dashboard">
-        {NAV_ITEMS.map((item) => {
+        {visibleNavItems(showCampaigns).map((item) => {
           const isActive =
             pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (

@@ -111,7 +111,7 @@ describe("send_sms", () => {
     const { org, agent, call } = await seedOrgAgentAndCall(undefined);
     const result = await executeTool(db, {
       toolName: "send_sms",
-      rawInput: { to: "+14155550188", body: "Your appointment is confirmed." },
+      rawInput: { body: "Your appointment is confirmed." },
       context: { organizationId: org.id, agentId: agent.id, callId: call.id },
     });
     // Without TWILIO_ACCOUNT_SID/AUTH_TOKEN configured in this test
@@ -121,11 +121,11 @@ describe("send_sms", () => {
     expect(result.success).toBe(false);
   });
 
-  it("rejects a malformed destination number before any Twilio call is attempted", async () => {
+  it("rejects an empty message before any Twilio call is attempted", async () => {
     const { org, agent, call } = await seedOrgAgentAndCall(undefined);
     const result = await executeTool(db, {
       toolName: "send_sms",
-      rawInput: { to: "not-a-number", body: "hi" },
+      rawInput: { body: "" },
       context: { organizationId: org.id, agentId: agent.id, callId: call.id },
     });
     expect(result.success).toBe(false);
@@ -135,7 +135,7 @@ describe("send_sms", () => {
     const { org, agent, call } = await seedOrgAgentAndCall(undefined);
     const result = await executeTool(db, {
       toolName: "send_sms",
-      rawInput: { to: "+14155550188", body: "x".repeat(500) },
+      rawInput: { body: "x".repeat(500) },
       context: { organizationId: org.id, agentId: agent.id, callId: call.id },
     });
     expect(result.success).toBe(false);

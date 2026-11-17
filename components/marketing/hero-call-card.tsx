@@ -105,11 +105,11 @@ export function HeroCallCard() {
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-[10.5px] font-medium text-muted">
               <ClockIconMini />
-              Answers in 1.2s
+              Texts a confirmation
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-[10.5px] font-medium text-muted">
               <GlobeIconMini />
-              24/7 coverage
+              Answers 24/7
             </span>
           </div>
         </div>

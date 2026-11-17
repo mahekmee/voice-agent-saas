@@ -33,6 +33,11 @@ const SCHEMA_SQL = `
     id uuid primary key default gen_random_uuid(),
     name text not null,
     slug text not null,
+    timezone text not null default 'America/New_York',
+    business_hours_start_minutes integer not null default 540,
+    business_hours_end_minutes integer not null default 1020,
+    business_days integer[] not null default '{1,2,3,4,5}'::integer[],
+    monthly_minute_limit integer not null default 500,
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()
   );
@@ -161,6 +166,7 @@ const SCHEMA_SQL = `
   );
   create unique index phone_numbers_twilio_sid_unique on phone_numbers (twilio_number_sid);
   create unique index phone_numbers_e164_unique on phone_numbers (e164_number);
+  create unique index phone_numbers_vapi_phone_number_id_unique on phone_numbers (vapi_phone_number_id);
 
   create table campaigns (
     id uuid primary key default gen_random_uuid(),

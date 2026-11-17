@@ -1,0 +1,1 @@
+ALTER TABLE "organizations" ADD COLUMN "monthly_minute_limit" integer DEFAULT 500 NOT NULL;

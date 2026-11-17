@@ -21,6 +21,8 @@ import { Reveal } from "@/components/marketing/reveal";
 import { MarketingFooter } from "@/components/marketing/site-footer";
 import { MarketingHeader } from "@/components/marketing/site-header";
 import { getCurrentUser } from "@/server/auth/current-user";
+import { isPublicSignupEnabled } from "@/server/platform";
+import { isOutboundCampaignsEnabled } from "@/lib/features";
 
 export const metadata: Metadata = {
   title: "AI phone agents for service businesses",
@@ -31,8 +33,8 @@ export const metadata: Metadata = {
 const CAPABILITIES = [
   {
     icon: PhoneIcon,
-    title: "Answers inbound calls",
-    body: "Point a Twilio number at SageLine and the agent picks up, greets the caller, and holds a real conversation instead of playing a recording.",
+    title: "Answers when you can't",
+    body: "Calls to your SageLine number, or the ones you miss on your own line, are picked up straight away by an agent that holds a real conversation instead of playing a recording.",
   },
   {
     icon: CalendarIcon,
@@ -62,53 +64,55 @@ const CAPABILITIES = [
 ] as const;
 
 const INDUSTRIES = [
-  "Dental clinics",
-  "HVAC & plumbing",
-  "Law firms",
-  "Salons & spas",
-  "Auto repair",
-  "Home care",
-  "Veterinary",
+  "Plumbers",
+  "Electricians",
+  "HVAC technicians",
+  "Handymen",
   "Cleaning services",
-  "Fitness studios",
-  "Electrical contractors",
+  "Landscapers",
+  "Pest control",
+  "Locksmiths",
+  "Mobile mechanics",
+  "Salons & barbers",
 ];
 
-const INTEGRATIONS = ["Twilio", "Vapi", "OpenAI", "Google Calendar", "HubSpot"];
+const INTEGRATIONS = ["Google Calendar", "HubSpot", "Your existing phone number", "SMS confirmations"];
 
 const STEPS = [
   {
     step: "01",
     icon: PhoneIcon,
-    title: "Create your account",
-    body: "Register a workspace and sign in. A workspace owns your agents, numbers, and call history.",
+    title: "Tell us how you work",
+    body: "A 15-minute call: your services, prices, hours, and which calls should come straight to you.",
   },
   {
     step: "02",
     icon: GlobeIcon,
-    title: "Connect your number",
-    body: "Add a Twilio number you own and point its voice webhook at SageLine. We handle the routing.",
+    title: "We set it all up",
+    body: "We get your number, write your agent's script, and connect your Google Calendar. No tech on your side.",
   },
   {
     step: "03",
     icon: SparkIcon,
-    title: "Configure your agent",
-    body: "Write the prompt, pick a voice, add documents, and sync it to the voice runtime.",
+    title: "Test it together",
+    body: "Call it yourself. Ask for a quote, book a job, ask for a person. We tweak it until it sounds like your business.",
   },
   {
     step: "04",
     icon: CheckIcon,
-    title: "Place a test call",
-    body: "Ring the number. Read the transcript, confirm the outcome, then go live.",
+    title: "Go live",
+    body: "Put the number on your website and Google listing, or forward missed calls to it. Bookings land in your calendar.",
   },
 ] as const;
 
 export default async function LandingPage() {
   const user = await getCurrentUser();
+  const signupOpen = isPublicSignupEnabled();
+  const outboundEnabled = isOutboundCampaignsEnabled();
 
   return (
     <>
-      <MarketingHeader />
+      <MarketingHeader signupOpen={signupOpen} />
 
       <main className="flex-1 overflow-hidden">
         {/* Hero */}
@@ -215,14 +219,19 @@ export default async function LandingPage() {
                       className="font-medium text-accent underline-offset-4 hover:underline"
                     >
                       Log in
-                    </Link>{" "}
-                    or{" "}
-                    <Link
-                      href="/register"
-                      className="font-medium text-accent underline-offset-4 hover:underline"
-                    >
-                      create a workspace
                     </Link>
+                    {signupOpen && (
+                      <>
+                        {" "}
+                        or{" "}
+                        <Link
+                          href="/register"
+                          className="font-medium text-accent underline-offset-4 hover:underline"
+                        >
+                          create a workspace
+                        </Link>
+                      </>
+                    )}
                   </>
                 )}
               </p>
@@ -372,7 +381,7 @@ export default async function LandingPage() {
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-2 lg:gap-16">
             <Reveal>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-                Outbound
+                {outboundEnabled ? "Outbound" : "Outbound · coming soon"}
               </p>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
                 Outbound campaigns, without the cold-call script
@@ -385,9 +394,9 @@ export default async function LandingPage() {
                 not just a dial count.
               </p>
               <p className="mt-4 leading-relaxed text-muted">
-                Campaigns currently run one call at a time, with you in control.
-                We are not advertising unattended dialling yet because it is not
-                built.
+                {outboundEnabled
+                  ? "Campaigns currently run one call at a time, with you in control. We are not advertising unattended dialling yet because it is not built."
+                  : "Outbound campaigns open once opt-out handling and local calling-hour limits are in place. Today, SageLine answers your inbound calls."}
               </p>
               <div className="mt-7 grid gap-3 sm:grid-cols-3">
                 {[
@@ -460,11 +469,11 @@ export default async function LandingPage() {
                 How it works
               </p>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                Getting to your first test call
+                Live in days, without lifting a finger
               </h2>
               <p className="mt-4 leading-relaxed text-muted">
-                Four steps. The dashboard keeps a checklist of exactly where you
-                are, so you always know what is left.
+                Four steps, and we do the technical ones. You spend about 30
+                minutes in total.
               </p>
             </Reveal>
 
@@ -505,10 +514,10 @@ export default async function LandingPage() {
                 </h3>
                 <div className="mt-4 grid gap-x-10 gap-y-3 text-sm text-muted sm:grid-cols-2">
                   {[
-                    "The Twilio and Vapi wiring between your number and the agent.",
-                    "Tenant-safe routing — your callers only ever reach your agent.",
-                    "A signed, scoped API key for your own systems.",
-                    "Workspace roles, so you can give a colleague access.",
+                    "Your phone number and the AI agent behind it.",
+                    "The agent's script, written from how you actually work.",
+                    "Connecting your Google Calendar and CRM.",
+                    "Tuning it from real call transcripts in your first weeks.",
                   ].map((item) => (
                     <p key={item} className="flex gap-3">
                       <span
@@ -554,7 +563,7 @@ export default async function LandingPage() {
                   </div>
                   <ul className="grid gap-3">
                     {[
-                      "Signed webhooks from Twilio and Vapi",
+                      "Verified connections to our phone and voice providers",
                       "Hashed API keys and a read-only public API",
                       "Role-based workspace membership",
                       "Every tool call logged and organization-scoped",
@@ -608,8 +617,9 @@ export default async function LandingPage() {
                   Already have an account?
                 </h3>
                 <p className="mt-2 text-sm text-muted">
-                  Sign in to your workspace, or create a new one to try the
-                  setup flow.
+                  {signupOpen
+                    ? "Sign in to your workspace, or create a new one to try the setup flow."
+                    : "Sign in to your workspace. New here? Request a demo and we'll set your workspace up for you."}
                 </p>
                 <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                   <Link
@@ -619,12 +629,14 @@ export default async function LandingPage() {
                     Log in
                     <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
                   </Link>
-                  <Link
-                    href="/register"
-                    className="inline-flex items-center justify-center rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-all duration-300 hover:-translate-y-0.5 hover:border-accent/40"
-                  >
-                    Create a workspace
-                  </Link>
+                  {signupOpen && (
+                    <Link
+                      href="/register"
+                      className="inline-flex items-center justify-center rounded-full border border-border bg-surface px-4 py-2 text-sm font-medium text-foreground transition-all duration-300 hover:-translate-y-0.5 hover:border-accent/40"
+                    >
+                      Create a workspace
+                    </Link>
+                  )}
                 </div>
               </div>
             </Reveal>

@@ -14,7 +14,7 @@ const NAV_LINKS = [
   { href: "/#security", label: "Security" },
 ] as const;
 
-export function MarketingHeader() {
+export function MarketingHeader({ signupOpen = false }: { signupOpen?: boolean }) {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -59,11 +59,11 @@ export function MarketingHeader() {
             Log in
           </Link>
           <Link
-            href="/register"
+            href={signupOpen ? "/register" : "/#request-demo"}
             className="btn-shine group inline-flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-2 text-sm font-semibold text-accent-foreground shadow-[0_8px_24px_-12px_var(--accent)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-12px_var(--accent)] sm:px-4"
           >
-            <span className="sm:hidden">Start</span>
-            <span className="hidden sm:inline">Create account</span>
+            <span className="sm:hidden">{signupOpen ? "Start" : "Demo"}</span>
+            <span className="hidden sm:inline">{signupOpen ? "Create account" : "Get a demo"}</span>
             <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
           </Link>
         </div>

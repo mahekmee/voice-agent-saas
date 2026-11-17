@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
+import { organizations } from "@/db/schema";
 import { requireCurrentContext } from "@/server/auth/current-user";
 import { AppError } from "@/server/errors";
 import {
@@ -188,10 +190,16 @@ export async function syncAgentWithVapiAction(
 
     let vapiAssistantId: string;
     try {
+      const [organization] = await db
+        .select({ name: organizations.name })
+        .from(organizations)
+        .where(eq(organizations.id, organizationId))
+        .limit(1);
       vapiAssistantId = await syncAssistantWithVapi(
         agent,
         `${appUrl}/api/voice/vapi/events`,
         knowledgeToolId,
+        { businessName: organization?.name },
       );
     } catch (error) {
       if (knowledgeToolId && !previousToolId) {

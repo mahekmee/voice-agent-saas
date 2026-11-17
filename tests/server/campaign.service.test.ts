@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "../db-test-helper";
 import {
@@ -14,6 +14,7 @@ import {
   addCampaignContacts,
   claimNextCampaignContact,
   createCampaign,
+  OutboundCampaignsDisabledError,
   finishCampaignContact,
   getCampaignDetails,
   listCampaigns,
@@ -64,7 +65,7 @@ async function seedWorkspace() {
       agentId: agent.id,
       twilioNumberSid: `PN${crypto.randomUUID().replace(/-/g, "")}`,
       e164Number: `+141555501${(phoneNumberSequence++).toString().padStart(2, "0")}`,
-      vapiPhoneNumberId: "vapi-phone-id",
+      vapiPhoneNumberId: `vapi-phone-${crypto.randomUUID()}`,
     })
     .returning();
 
@@ -74,6 +75,28 @@ async function seedWorkspace() {
 beforeEach(async () => {
   db = await createTestDatabase();
   phoneNumberSequence = 0;
+  vi.stubEnv("FEATURE_OUTBOUND_CAMPAIGNS", "true");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("outbound campaigns feature flag", () => {
+  it("refuses to create a campaign while outbound campaigns are switched off", async () => {
+    vi.stubEnv("FEATURE_OUTBOUND_CAMPAIGNS", "");
+    await expect(
+      createCampaign(db, {
+        organizationId: crypto.randomUUID(),
+        userId: crypto.randomUUID(),
+        input: {
+          name: "Reactivation",
+          agentId: crypto.randomUUID(),
+          phoneNumberId: crypto.randomUUID(),
+        },
+      }),
+    ).rejects.toBeInstanceOf(OutboundCampaignsDisabledError);
+  });
 });
 
 describe("campaign service", () => {

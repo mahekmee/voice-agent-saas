@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
-import { NAV_ITEMS } from "@/components/dashboard/nav-items";
+import { visibleNavItems } from "@/components/dashboard/nav-items";
 import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 
@@ -14,7 +14,7 @@ import { cn } from "@/lib/cn";
  * into this drawer. Rendering the trigger here (rather than inside the
  * sidebar) keeps the topbar's left edge aligned with the content.
  */
-export function MobileNav() {
+export function MobileNav({ showCampaigns = false }: { showCampaigns?: boolean }) {
   const pathname = usePathname();
   // Keyed by pathname, so navigating closes the drawer without an effect.
   const [openForPath, setOpenForPath] = useState<string | null>(null);
@@ -110,7 +110,7 @@ export function MobileNav() {
                 className="flex flex-col gap-0.5 px-3"
                 aria-label="Dashboard"
               >
-                {NAV_ITEMS.map((item) => {
+                {visibleNavItems(showCampaigns).map((item) => {
                   const isActive =
                     pathname === item.href ||
                     pathname.startsWith(`${item.href}/`);

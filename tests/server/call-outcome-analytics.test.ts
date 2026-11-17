@@ -18,7 +18,7 @@ let db: TestDatabase;
 async function seedOrgAgentAndCall() {
   const [org] = await db
     .insert(organizations)
-    .values({ name: "Acme Inc", slug: `acme-${crypto.randomUUID()}` })
+    .values({ name: "Acme Inc", slug: `acme-${crypto.randomUUID()}`, timezone: "UTC" })
     .returning();
   const [user] = await db
     .insert(users)
@@ -56,6 +56,20 @@ async function seedOrgAgentAndCall() {
   return { org, user, agent, call };
 }
 
+/**
+ * A bookable future slot: 10:00 UTC on a weekday at least a week from
+ * now. `offset` 0-3 picks Monday-Thursday of that week, so each test can
+ * use a distinct day without hard-coding dates that eventually go stale.
+ */
+function futureSlot(offset: number): string {
+  const day = new Date();
+  day.setUTCHours(10, 0, 0, 0);
+  day.setUTCDate(day.getUTCDate() + 7);
+  while (day.getUTCDay() !== 1) day.setUTCDate(day.getUTCDate() + 1);
+  day.setUTCDate(day.getUTCDate() + offset);
+  return day.toISOString();
+}
+
 function ctx(organizationId: string, agentId: string, callId: string): ToolContext {
   return { organizationId, agentId, callId };
 }
@@ -73,7 +87,7 @@ describe("call outcome", () => {
       rawInput: {
         customerName: "Sam Rivera",
         customerPhone: "+14155550200",
-        scheduledAt: "2026-11-02T10:00:00.000Z",
+        scheduledAt: futureSlot(0),
       },
       context: ctx(org.id, agent.id, call.id),
     });
@@ -87,7 +101,7 @@ describe("call outcome", () => {
     const params = {
       customerName: "Sam Rivera",
       customerPhone: "+14155550201",
-      scheduledAt: "2026-11-03T10:00:00.000Z",
+      scheduledAt: futureSlot(1),
     };
     await executeTool(db, {
       toolName: "book_appointment",
@@ -111,7 +125,7 @@ describe("call outcome", () => {
     const { org, user, agent, call } = await seedOrgAgentAndCall();
     await executeTool(db, {
       toolName: "get_customer",
-      rawInput: { phone: "+14155550203" },
+      rawInput: {},
       context: ctx(org.id, agent.id, call.id),
     });
 
@@ -131,7 +145,7 @@ describe("call outcome", () => {
       rawInput: {
         customerName: "Sam Rivera",
         customerPhone: "+14155550204",
-        scheduledAt: "2026-11-04T10:00:00.000Z",
+        scheduledAt: futureSlot(2),
       },
       context: ctx(org.id, agent.id, call.id),
     });
@@ -154,7 +168,7 @@ describe("analytics", () => {
       rawInput: {
         customerName: "Sam Rivera",
         customerPhone: "+14155550205",
-        scheduledAt: "2026-11-05T10:00:00.000Z",
+        scheduledAt: futureSlot(3),
       },
       context: ctx(org.id, agent.id, call.id),
     });
@@ -183,12 +197,12 @@ describe("analytics", () => {
     const { org, user, agent, call } = await seedOrgAgentAndCall();
     await executeTool(db, {
       toolName: "get_customer",
-      rawInput: { phone: "+14155550206" },
+      rawInput: {},
       context: ctx(org.id, agent.id, call.id),
     });
     await executeTool(db, {
       toolName: "get_customer",
-      rawInput: { phone: "not-valid" },
+      rawInput: "not-an-object",
       context: ctx(org.id, agent.id, call.id),
     });
 

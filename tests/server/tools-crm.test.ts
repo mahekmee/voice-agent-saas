@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach } from "vitest";
 import { eq } from "drizzle-orm";
 
 vi.mock("@/server/integrations/google/calendar", () => ({
@@ -40,7 +41,13 @@ let db: TestDatabase;
 async function seedOrgAgentAndCall(namePrefix: string) {
   const [org] = await db
     .insert(organizations)
-    .values({ name: `${namePrefix} Inc`, slug: `${namePrefix.toLowerCase()}-${crypto.randomUUID()}` })
+    .values({
+      name: `${namePrefix} Inc`,
+      slug: `${namePrefix.toLowerCase()}-${crypto.randomUUID()}`,
+      // The original availability assertions were written against UTC
+      // business hours; time-zone behaviour has its own tests below.
+      timezone: "UTC",
+    })
     .returning();
   const [agent] = await db
     .insert(agents)
@@ -80,6 +87,11 @@ function ctx(organizationId: string, agentId: string, callId: string): ToolConte
 }
 
 beforeEach(async () => {
+  // Pin "now" before the October 2026 dates used below so that the
+  // in-the-past guard does not reject them. Only Date is faked; timers
+  // stay real so pglite keeps working.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-10-01T12:00:00.000Z"));
   db = await createTestDatabase();
   vi.mocked(getGoogleCalendarBusyIntervals).mockReset().mockResolvedValue([]);
   vi.mocked(createGoogleCalendarEvent).mockReset().mockResolvedValue("google-event-id");
@@ -88,35 +100,59 @@ beforeEach(async () => {
   ensureToolsRegistered();
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("get_customer / create_customer", () => {
-  it("reports not found for a phone number that was never registered", async () => {
+  // Every seeded call comes from CALLER; get_customer always looks up the
+  // person on the call, never a number the model supplies.
+  const CALLER = "+15005550006";
+
+  it("reports not found when the caller is not a known customer", async () => {
     const { orgA, agentA, callA } = await seedOrgAndAgent();
     const result = await executeTool(db, {
       toolName: "get_customer",
-      rawInput: { phone: "+14155550100" },
+      rawInput: {},
       context: ctx(orgA.id, agentA.id, callA.id),
     });
     expect(result).toEqual({ success: true, data: { found: false } });
   });
 
-  it("creates a customer, then finds it by phone", async () => {
+  it("creates a customer, then finds the caller by their own number", async () => {
     const { orgA, agentA, callA } = await seedOrgAndAgent();
     const created = await executeTool(db, {
       toolName: "create_customer",
-      rawInput: { name: "Jane Doe", phone: "+14155550101" },
+      rawInput: { name: "Jane Doe", phone: CALLER },
       context: ctx(orgA.id, agentA.id, callA.id),
     });
     expect(created.success).toBe(true);
 
     const found = await executeTool(db, {
       toolName: "get_customer",
-      rawInput: { phone: "+14155550101" },
+      rawInput: {},
       context: ctx(orgA.id, agentA.id, callA.id),
     });
     expect(found.success).toBe(true);
     if (found.success) {
       expect(found.data).toMatchObject({ found: true, name: "Jane Doe" });
     }
+  });
+
+  it("ignores a phone number supplied by the model and never reveals another customer", async () => {
+    const { orgA, agentA, callA } = await seedOrgAndAgent();
+    await executeTool(db, {
+      toolName: "create_customer",
+      rawInput: { name: "Someone Else", phone: "+14155550101" },
+      context: ctx(orgA.id, agentA.id, callA.id),
+    });
+
+    const result = await executeTool(db, {
+      toolName: "get_customer",
+      rawInput: { phone: "+14155550101" },
+      context: ctx(orgA.id, agentA.id, callA.id),
+    });
+    expect(result).toEqual({ success: true, data: { found: false } });
   });
 
   it("returns the existing customer instead of erroring on a duplicate phone", async () => {
@@ -142,16 +178,31 @@ describe("get_customer / create_customer", () => {
     const { orgA, agentA, callA, orgB, agentB, callB } = await seedOrgAndAgent();
     await executeTool(db, {
       toolName: "create_customer",
-      rawInput: { name: "Org A's customer", phone: "+14155550103" },
+      rawInput: { name: "Org A's customer", phone: CALLER },
       context: ctx(orgA.id, agentA.id, callA.id),
     });
 
     const foundInB = await executeTool(db, {
       toolName: "get_customer",
-      rawInput: { phone: "+14155550103" },
+      rawInput: {},
       context: ctx(orgB.id, agentB.id, callB.id),
     });
     expect(foundInB).toEqual({ success: true, data: { found: false } });
+  });
+
+  it("reports caller_id_unavailable for a withheld caller ID", async () => {
+    const { orgA, agentA, callA } = await seedOrgAndAgent();
+    await db.update(calls).set({ fromNumber: "anonymous" }).where(eq(calls.id, callA.id));
+
+    const result = await executeTool(db, {
+      toolName: "get_customer",
+      rawInput: {},
+      context: ctx(orgA.id, agentA.id, callA.id),
+    });
+    expect(result).toEqual({
+      success: true,
+      data: { found: false, reason: "caller_id_unavailable" },
+    });
   });
 
   it("stores the HubSpot contact id after syncing a new customer", async () => {
@@ -175,8 +226,8 @@ describe("get_customer / create_customer", () => {
   it("rejects a malformed phone number before touching the database", async () => {
     const { orgA, agentA, callA } = await seedOrgAndAgent();
     const result = await executeTool(db, {
-      toolName: "get_customer",
-      rawInput: { phone: "not-a-phone-number" },
+      toolName: "create_customer",
+      rawInput: { name: "Bad Number", phone: "not-a-phone-number" },
       context: ctx(orgA.id, agentA.id, callA.id),
     });
     expect(result.success).toBe(false);
@@ -326,6 +377,148 @@ describe("check_availability / book_appointment", () => {
       data: { booked: false, reason: "slot_unavailable" },
     });
     expect(createGoogleCalendarEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("business hours and time zones", () => {
+  async function setSchedule(organizationId: string, values: Partial<typeof organizations.$inferInsert>) {
+    await db.update(organizations).set(values).where(eq(organizations.id, organizationId));
+  }
+
+  it("offers slots in the workspace's local time zone", async () => {
+    const { orgA, agentA, callA } = await seedOrgAndAgent();
+    await setSchedule(orgA.id, { timezone: "America/New_York" });
+
+    const result = await executeTool(db, {
+      toolName: "check_availability",
+      rawInput: { date: "2026-10-12" },
+      context: ctx(orgA.id, agentA.id, callA.id),
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      const data = result.data as {
+        timezone: string;
+        today: string;
+        availableSlots: string[];
+        slots: Array<{ startsAt: string; label: string }>;
+      };
+      expect(data.timezone).toBe("America/New_York");
+      expect(data.today).toBe("2026-10-01");
+      // 9:00 EDT is 13:00 UTC; the last 30-minute slot starts at 16:30 EDT.
+      expect(data.availableSlots[0]).toBe("2026-10-12T13:00:00.000Z");
+      expect(data.availableSlots.at(-1)).toBe("2026-10-12T20:30:00.000Z");
+      expect(data.slots[0].label).toContain("9:00");
+      expect(data.slots[0].label).toContain("EDT");
+    }
+  });
+
+  it("follows daylight saving time across the November change", async () => {
+    const { orgA, agentA, callA } = await seedOrgAndAgent();
+    await setSchedule(orgA.id, { timezone: "America/New_York" });
+    vi.setSystemTime(new Date("2026-11-02T12:00:00.000Z"));
+
+    const result = await executeTool(db, {
+      toolName: "check_availability",
+      rawInput: { date: "2026-11-03" },
+      context: ctx(orgA.id, agentA.id, callA.id),
+    });
+    if (result.success) {
+      const data = result.data as { availableSlots: string[] };
+      expect(data.availableSlots[0]).toBe("2026-11-03T14:00:00.000Z");
+    }
+  });
+
+  it("defaults to today and hides slots that have already started", async () => {
+    const { orgA, agentA, callA } = await seedOrgAndAgent();
+    await setSchedule(orgA.id, { timezone: "America/Chicago" });
+    // Monday 2026-10-12, 11:10 CDT.
+    vi.setSystemTime(new Date("2026-10-12T16:10:00.000Z"));
+
+    const result = await executeTool(db, {
+      toolName: "check_availability",
+      rawInput: {},
+      context: ctx(orgA.id, agentA.id, callA.id),
+    });
+    if (result.success) {
+      const data = result.data as { date: string; availableSlots: string[] };
+      expect(data.date).toBe("2026-10-12");
+      // First remaining slot is 11:30 CDT = 16:30 UTC.
+      expect(data.availableSlots[0]).toBe("2026-10-12T16:30:00.000Z");
+    }
+  });
+
+  it("returns no slots on a day the business is closed", async () => {
+    const { orgA, agentA, callA } = await seedOrgAndAgent();
+    const result = await executeTool(db, {
+      toolName: "check_availability",
+      rawInput: { date: "2026-10-17" }, // Saturday
+      context: ctx(orgA.id, agentA.id, callA.id),
+    });
+    if (result.success) {
+      expect((result.data as { availableSlots: string[] }).availableSlots).toEqual([]);
+    }
+  });
+
+  it("refuses to book in the past", async () => {
+    const { orgA, agentA, callA } = await seedOrgAndAgent();
+    const result = await executeTool(db, {
+      toolName: "book_appointment",
+      rawInput: {
+        customerName: "Sam Rivera",
+        customerPhone: "+14155550120",
+        scheduledAt: "2026-09-28T10:00:00.000Z",
+      },
+      context: ctx(orgA.id, agentA.id, callA.id),
+    });
+    expect(result).toEqual({ success: true, data: { booked: false, reason: "in_the_past" } });
+    expect(createGoogleCalendarEvent).not.toHaveBeenCalled();
+  });
+
+  it("refuses to book outside local business hours", async () => {
+    const { orgA, agentA, callA } = await seedOrgAndAgent();
+    await setSchedule(orgA.id, { timezone: "America/Los_Angeles" });
+    // 10:00 UTC is 3:00 PDT — inside the old fixed UTC window, but the
+    // middle of the night for a business in Los Angeles.
+    const result = await executeTool(db, {
+      toolName: "book_appointment",
+      rawInput: {
+        customerName: "Sam Rivera",
+        customerPhone: "+14155550121",
+        scheduledAt: "2026-10-13T10:00:00.000Z",
+      },
+      context: ctx(orgA.id, agentA.id, callA.id),
+    });
+    expect(result).toEqual({
+      success: true,
+      data: { booked: false, reason: "outside_business_hours" },
+    });
+  });
+
+  it("refuses to book on a closed day and allows a configured weekend", async () => {
+    const { orgA, agentA, callA } = await seedOrgAndAgent();
+    const saturdayTen = {
+      customerName: "Sam Rivera",
+      customerPhone: "+14155550122",
+      scheduledAt: "2026-10-17T10:00:00.000Z",
+    };
+    const closed = await executeTool(db, {
+      toolName: "book_appointment",
+      rawInput: saturdayTen,
+      context: ctx(orgA.id, agentA.id, callA.id),
+    });
+    expect(closed).toEqual({ success: true, data: { booked: false, reason: "outside_business_hours" } });
+
+    await setSchedule(orgA.id, { businessDays: [1, 2, 3, 4, 5, 6] });
+    const open = await executeTool(db, {
+      toolName: "book_appointment",
+      rawInput: saturdayTen,
+      context: ctx(orgA.id, agentA.id, callA.id),
+    });
+    expect(open.success).toBe(true);
+    if (open.success) {
+      expect((open.data as { booked: boolean }).booked).toBe(true);
+    }
   });
 });
 

@@ -18,7 +18,13 @@ function SubmitButton() {
   );
 }
 
-export function LoginForm({ nextPath }: { nextPath?: string }) {
+export function LoginForm({
+  nextPath,
+  signupOpen = false,
+}: {
+  nextPath?: string;
+  signupOpen?: boolean;
+}) {
   const [state, formAction] = useActionState(loginAction, undefined);
 
   return (
@@ -48,9 +54,15 @@ export function LoginForm({ nextPath }: { nextPath?: string }) {
 
       <p className="text-center text-sm text-muted">
         Don&apos;t have a workspace yet?{" "}
-        <Link href="/register" className="font-medium text-accent hover:underline">
-          Create one
-        </Link>
+        {signupOpen ? (
+          <Link href="/register" className="font-medium text-accent hover:underline">
+            Create one
+          </Link>
+        ) : (
+          <Link href="/#request-demo" className="font-medium text-accent hover:underline">
+            Request early access
+          </Link>
+        )}
       </p>
     </form>
   );

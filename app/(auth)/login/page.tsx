@@ -7,6 +7,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { LoginForm } from "./login-form";
+import { isPublicSignupEnabled } from "@/server/platform";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -28,7 +29,7 @@ export default async function LoginPage({
           <CardTitle>Sign in</CardTitle>
           <CardDescription>Access your voice agent workspace.</CardDescription>
         </CardHeader>
-        <LoginForm nextPath={nextPath} />
+        <LoginForm nextPath={nextPath} signupOpen={isPublicSignupEnabled()} />
       </Card>
     </AuthShell>
   );

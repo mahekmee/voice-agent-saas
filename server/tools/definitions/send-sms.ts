@@ -1,8 +1,7 @@
 import { and, count, eq } from "drizzle-orm";
 import { z } from "zod";
-import { phoneNumbers } from "@/db/schema";
 import { toolExecutions } from "@/db/schema";
-import { getCallForTool } from "@/server/tools/helpers";
+import { getCounterpartNumberForTool } from "@/server/tools/helpers";
 import { sendSms } from "@/server/integrations/twilio/sms";
 import type { ToolDefinition } from "@/server/tools/types";
 
@@ -10,23 +9,31 @@ import type { ToolDefinition } from "@/server/tools/types";
 // out from the organization's number indefinitely — cap it per call.
 const MAX_SMS_PER_CALL = 3;
 
+// Deliberately no destination field: a text can only go to the person on
+// this call. A model-chosen recipient would let a prompt-injected call
+// use the business's number to spam or pump SMS to arbitrary numbers.
 const inputSchema = z.object({
-  to: z.string().regex(/^\+[1-9]\d{1,14}$/, "to must be in E.164 format, e.g. +14155551234"),
   body: z.string().min(1).max(480),
 });
 
 export const sendSmsTool: ToolDefinition<z.infer<typeof inputSchema>> = {
   name: "send_sms",
   description:
-    "Send a text message from this business's phone number. Limited to a small number of messages per call to prevent misuse.",
+    "Send a text message to the person on this call (their own phone number), from this business's phone number — e.g. a booking confirmation. Takes only the message body. Limited to a small number of messages per call.",
   inputSchema,
   async handler(db, input, context) {
-    const call = await getCallForTool(db, {
+    const resolved = await getCounterpartNumberForTool(db, {
       organizationId: context.organizationId,
       callId: context.callId,
     });
-    if (!call) {
+    if (!resolved) {
       return { success: false, error: "Could not resolve this call." };
+    }
+    if (!resolved.businessNumber) {
+      return { success: false, error: "This business has no sender number configured." };
+    }
+    if (!resolved.counterpartNumber) {
+      return { success: false, error: "The caller's number is withheld, so a text can't be sent." };
     }
 
     const [{ value: sentThisCall }] = await db
@@ -44,17 +51,12 @@ export const sendSmsTool: ToolDefinition<z.infer<typeof inputSchema>> = {
       return { success: false, error: "SMS limit reached for this call." };
     }
 
-    const [phoneNumber] = await db
-      .select({ e164Number: phoneNumbers.e164Number })
-      .from(phoneNumbers)
-      .where(eq(phoneNumbers.id, call.phoneNumberId))
-      .limit(1);
-    if (!phoneNumber) {
-      return { success: false, error: "This business has no sender number configured." };
-    }
-
     try {
-      const result = await sendSms({ to: input.to, from: phoneNumber.e164Number, body: input.body });
+      const result = await sendSms({
+        to: resolved.counterpartNumber,
+        from: resolved.businessNumber,
+        body: input.body,
+      });
       return { success: true, outcome: "sms_sent", data: { messageSid: result.messageSid, status: result.status } };
     } catch (error) {
       console.error("[tools/send_sms] Twilio send failed", error);

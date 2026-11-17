@@ -48,6 +48,9 @@ export const vapiEndOfCallReportSchema = z.object({
           endedReason: z.string().optional(),
         })
         .passthrough(),
+      // Vapi reports why the call ended on the message itself; older
+      // payloads carried it on `call`. Read both (see endedReasonOf).
+      endedReason: z.string().optional(),
       transcript: z.string().optional(),
       summary: z.string().optional(),
       durationSeconds: z.number().optional(),
@@ -57,21 +60,64 @@ export const vapiEndOfCallReportSchema = z.object({
     .passthrough(),
 });
 
+/**
+ * One entry of a `tool-calls` message. Vapi has sent two shapes: a flat
+ * `{ id, name, parameters | arguments }`, and the OpenAI-style
+ * `{ id, type: "function", function: { name, arguments } }` where
+ * `arguments` may be a JSON string. Both are accepted here and folded
+ * into one shape by `normalizeToolCall`, so neither form fails the
+ * whole request mid-call.
+ */
+const toolCallSchema = z
+  .object({
+    id: z.string(),
+    name: z.string().optional(),
+    parameters: z.unknown().optional(),
+    arguments: z.unknown().optional(),
+    function: z
+      .object({ name: z.string(), arguments: z.unknown().optional() })
+      .passthrough()
+      .optional(),
+  })
+  .passthrough();
+
 export const vapiToolCallsSchema = z.object({
   message: z
     .object({
       type: z.literal("tool-calls"),
       call: callRefSchema,
-      toolCallList: z.array(
-        z.object({
-          id: z.string(),
-          name: z.string(),
-          parameters: z.unknown().optional(),
-          arguments: z.unknown().optional(),
-        }),
-      ),
+      toolCallList: z.array(toolCallSchema),
     })
     .passthrough(),
 });
+
+export interface NormalizedToolCall {
+  id: string;
+  name: string | null;
+  input: unknown;
+}
+
+function parseArguments(value: unknown): unknown {
+  if (typeof value !== "string") return value ?? {};
+  try {
+    return JSON.parse(value);
+  } catch {
+    // Not JSON: pass it through and let the tool's own schema reject it.
+    return value;
+  }
+}
+
+export function normalizeToolCall(toolCall: z.infer<typeof toolCallSchema>): NormalizedToolCall {
+  const name = toolCall.name ?? toolCall.function?.name ?? null;
+  const raw = toolCall.parameters ?? toolCall.arguments ?? toolCall.function?.arguments;
+  return { id: toolCall.id, name, input: parseArguments(raw) };
+}
+
+/** Why the call ended, wherever this payload put it. */
+export function endedReasonOf(
+  message: z.infer<typeof vapiEndOfCallReportSchema>["message"],
+): string | undefined {
+  return message.endedReason ?? message.call.endedReason;
+}
 
 export type VapiEnvelope = z.infer<typeof vapiEnvelopeSchema>;

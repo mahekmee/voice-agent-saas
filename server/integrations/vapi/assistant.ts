@@ -3,6 +3,7 @@ import type { Agent } from "@/db/schema";
 import { vapiRequest } from "@/server/integrations/vapi/client";
 import { buildVapiToolDefinitions, type VapiFunctionDefinition } from "@/server/tools/registry";
 import { ensureToolsRegistered } from "@/server/tools/definitions";
+import { buildDisclosureGreeting, CALL_GUIDANCE } from "@/server/tools/call-guidance";
 
 interface VapiVoiceConfig {
   provider: string;
@@ -30,8 +31,16 @@ export interface VapiAssistantPayload {
   };
   voice?: VapiVoiceConfig;
   transcriber?: { provider: "deepgram"; language: string };
+  maxDurationSeconds: number;
   serverUrl: string;
 }
+
+/**
+ * Hard ceiling on a single call's length. A phone receptionist call is a
+ * few minutes; this stops a stuck or abusive call from running for hours
+ * on the platform's Vapi/Twilio/LLM accounts.
+ */
+export const MAX_CALL_DURATION_SECONDS = 15 * 60;
 
 /**
  * Pure mapping from our stored Agent config to Vapi's assistant shape —
@@ -53,26 +62,30 @@ export function buildAssistantPayload(
   agent: Agent,
   serverUrl: string,
   knowledgeToolId?: string | null,
+  options: { businessName?: string | null } = {},
 ): VapiAssistantPayload {
   ensureToolsRegistered();
 
   const basePrompt = agent.systemPrompt?.trim() || `You are ${agent.name}, a helpful phone assistant.`;
   const hasKnowledgeTool = Boolean(knowledgeToolId);
+  const knowledgeGuidance = hasKnowledgeTool
+    ? "\n\nUse the knowledge base query tool to answer relevant questions about the company. If the documents do not contain the answer, say you don't know rather than guessing."
+    : "";
   const payload: VapiAssistantPayload = {
     name: agent.name,
+    firstMessage: buildDisclosureGreeting(options.businessName),
     model: {
       provider: "openai",
       model: "gpt-4o-mini",
       messages: [
         {
           role: "system",
-          content: hasKnowledgeTool
-            ? `${basePrompt}\n\nUse the knowledge base query tool to answer relevant questions about the company. If the documents do not contain the answer, say you don't know rather than guessing.`
-            : basePrompt,
+          content: `${basePrompt}${knowledgeGuidance}\n\n${CALL_GUIDANCE}`,
         },
       ],
       tools: buildVapiToolDefinitions(),
     },
+    maxDurationSeconds: MAX_CALL_DURATION_SECONDS,
     serverUrl,
   };
 
@@ -109,8 +122,9 @@ export async function syncAssistantWithVapi(
   agent: Agent,
   serverUrl: string,
   knowledgeToolId?: string | null,
+  options: { businessName?: string | null } = {},
 ): Promise<string> {
-  const payload = buildAssistantPayload(agent, serverUrl, knowledgeToolId);
+  const payload = buildAssistantPayload(agent, serverUrl, knowledgeToolId, options);
 
   const response = agent.vapiAssistantId
     ? await vapiRequest<VapiAssistantResponse>(`/assistant/${agent.vapiAssistantId}`, {

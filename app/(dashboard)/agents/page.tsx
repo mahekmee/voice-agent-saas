@@ -6,6 +6,7 @@ import { listAgents } from "@/server/services/agent.service";
 import { CreateAgentForm } from "./create-agent-form";
 import { SyncAgentButton } from "./sync-agent-button";
 import { AgentConfigForm } from "./agent-config-form";
+import { isOpenAiRealtimeEnabled } from "@/lib/features";
 import { AgentKnowledgeBase } from "./agent-knowledge-base";
 import { listAgentKnowledgeFiles } from "@/server/services/agent.service";
 
@@ -98,6 +99,7 @@ export default async function AgentsPage() {
                 systemPrompt={agent.systemPrompt}
                 transferNumber={agent.transferNumber}
                 voiceProvider={agent.voiceProvider}
+                realtimeEnabled={isOpenAiRealtimeEnabled()}
               />
               {agent.voiceProvider === "vapi" ? (
                 <AgentKnowledgeBase

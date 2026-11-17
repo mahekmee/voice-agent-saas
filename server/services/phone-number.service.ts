@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import type { Database } from "@/db";
+import { requirePlatformOperator } from "@/server/platform";
 import { agents, phoneNumbers } from "@/db/schema";
 import type { Agent, PhoneNumber } from "@/db/schema";
 import { ConflictError, NotFoundError } from "@/server/errors";
@@ -47,6 +48,10 @@ export async function createPhoneNumber(
   },
 ): Promise<PhoneNumber> {
   await requireMembership(db, params);
+  // Numbers live on the platform's shared Twilio/Vapi accounts. Only an
+  // operator, who actually bought and imported the number, may attach it
+  // to a workspace — see server/platform.ts.
+  await requirePlatformOperator(db, params.userId);
 
   if (params.input.agentId) {
     await assertAgentBelongsToOrganization(db, {
@@ -70,7 +75,7 @@ export async function createPhoneNumber(
   } catch (error) {
     if (isUniqueViolation(error)) {
       throw new ConflictError(
-        "That Twilio number (or its SID) is already registered.",
+        "That Twilio number, SID, or Vapi phone number ID is already registered.",
       );
     }
     throw error;

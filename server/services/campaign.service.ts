@@ -14,12 +14,31 @@ import type {
   CampaignContactStatus,
   PhoneNumber,
 } from "@/db/schema";
-import { ConflictError, NotFoundError } from "@/server/errors";
+import { AppError, ConflictError, NotFoundError } from "@/server/errors";
 import { requireMembership } from "@/server/services/organization.service";
 import type {
   AddCampaignContactsInput,
   CreateCampaignInput,
 } from "@/server/validation/campaign";
+import { isOutboundCampaignsEnabled } from "@/lib/features";
+
+
+/**
+ * Outbound campaigns are switched off until do-not-call / opt-out
+ * handling and local calling windows exist (see lib/features.ts). Every
+ * path that creates, schedules, resumes or dials goes through here.
+ */
+export class OutboundCampaignsDisabledError extends AppError {
+  constructor() {
+    super("Outbound campaigns are not available yet. They're coming soon.");
+  }
+}
+
+function assertOutboundCampaignsEnabled(): void {
+  if (!isOutboundCampaignsEnabled()) {
+    throw new OutboundCampaignsDisabledError();
+  }
+}
 
 export interface CampaignListItem extends Campaign {
   contactCount: number;
@@ -155,6 +174,7 @@ export async function createCampaign(
     input: CreateCampaignInput;
   },
 ): Promise<Campaign> {
+  assertOutboundCampaignsEnabled();
   await requireMembership(db, params);
 
   const [[agent], [phoneNumber]] = await Promise.all([
@@ -207,6 +227,7 @@ export async function addCampaignContacts(
     input: AddCampaignContactsInput;
   },
 ): Promise<{ added: number; skipped: number }> {
+  assertOutboundCampaignsEnabled();
   await requireMembership(db, params);
 
   const [campaign] = await db
@@ -269,6 +290,7 @@ export async function claimNextCampaignContact(
     now?: Date;
   },
 ): Promise<CampaignDispatchOutcome> {
+  assertOutboundCampaignsEnabled();
   if (params.userId) {
     await requireMembership(db, {
       organizationId: params.organizationId,
@@ -530,6 +552,7 @@ export async function scheduleCampaign(
     now?: Date;
   },
 ): Promise<Campaign> {
+  assertOutboundCampaignsEnabled();
   await requireMembership(db, params);
   const now = params.now ?? new Date();
 
@@ -731,6 +754,7 @@ export async function resumeCampaign(
   db: Database,
   params: { organizationId: string; userId: string; campaignId: string },
 ): Promise<void> {
+  assertOutboundCampaignsEnabled();
   await requireMembership(db, params);
 
   const [updated] = await db

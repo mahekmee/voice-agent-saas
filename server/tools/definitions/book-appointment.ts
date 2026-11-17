@@ -2,6 +2,7 @@ import { z } from "zod";
 import { upsertCustomer } from "@/server/services/customer.service";
 import { bookAppointment } from "@/server/services/appointment.service";
 import type { ToolDefinition } from "@/server/tools/types";
+import { formatLocal } from "@/lib/timezone";
 
 const inputSchema = z.object({
   customerName: z.string().min(1).max(200),
@@ -15,7 +16,7 @@ const inputSchema = z.object({
 export const bookAppointmentTool: ToolDefinition<z.infer<typeof inputSchema>> = {
   name: "book_appointment",
   description:
-    "Book an appointment for a customer at a specific date/time in the connected Google Calendar. Creates the customer record if one doesn't already exist for that phone number. Fails safely with booked:false if the slot is no longer available — call check_availability again in that case.",
+    "Book an appointment for a customer in the connected Google Calendar. `scheduledAt` must be a `startsAt` value returned by check_availability. Creates the customer record if one doesn't already exist for that phone number. Fails safely with booked:false and a reason (slot_unavailable, in_the_past, outside_business_hours) — call check_availability again and offer the caller one of the returned slots.",
   inputSchema,
   async handler(db, input, context) {
     const { customer } = await upsertCustomer(db, {
@@ -47,6 +48,7 @@ export const bookAppointmentTool: ToolDefinition<z.infer<typeof inputSchema>> = 
         booked: true,
         appointmentId: result.appointment.id,
         scheduledAt: result.appointment.scheduledAt.toISOString(),
+        label: formatLocal(result.appointment.scheduledAt, result.schedule.timezone),
         durationMinutes: result.appointment.durationMinutes,
       },
     };

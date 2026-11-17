@@ -47,7 +47,7 @@ export default async function DashboardOverviewPage() {
           label="Phone numbers"
           value={phoneNumbers.length}
           href="/phone-numbers"
-          emptyHint="Register a Twilio number for your agent to answer on."
+          emptyHint="Your phone number appears here once it's connected."
         />
         <StatCard
           label="Calls handled"

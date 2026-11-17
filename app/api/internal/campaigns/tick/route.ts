@@ -1,4 +1,6 @@
 import { db } from "@/db";
+import { bearerMatches } from "@/server/secure-compare";
+import { isOutboundCampaignsEnabled } from "@/lib/features";
 import { runCampaignTick } from "@/server/services/campaign-dispatch.service";
 
 /**
@@ -17,14 +19,14 @@ import { runCampaignTick } from "@/server/services/campaign-dispatch.service";
  */
 export async function POST(request: Request): Promise<Response> {
   const secret = process.env.CAMPAIGN_CRON_SECRET;
-  if (!secret) {
+  if (!secret || !isOutboundCampaignsEnabled()) {
     return Response.json(
       { error: { message: "Not found." } },
       { status: 404 },
     );
   }
 
-  if (request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!bearerMatches(request.headers.get("authorization"), secret)) {
     return Response.json(
       { error: { message: "Unauthorized." } },
       { status: 401 },

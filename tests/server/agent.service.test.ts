@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDatabase, type TestDatabase } from "../db-test-helper";
 import { organizationMembers, organizations, users } from "@/db/schema";
-import { createAgent, getAgent, listAgents } from "@/server/services/agent.service";
-import { NotAMemberError, NotFoundError } from "@/server/errors";
+import { createAgent, getAgent, listAgents, updateAgentConfig } from "@/server/services/agent.service";
+import { AppError, NotAMemberError, NotFoundError } from "@/server/errors";
 
 let db: TestDatabase;
 
@@ -23,6 +23,57 @@ async function seedOrgWithMember() {
 
 beforeEach(async () => {
   db = await createTestDatabase();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("OpenAI Realtime feature flag", () => {
+  it("refuses to switch an agent to OpenAI Realtime while it is disabled", async () => {
+    vi.stubEnv("FEATURE_OPENAI_REALTIME", "");
+    const { org, user } = await seedOrgWithMember();
+    const agent = await createAgent(db, {
+      organizationId: org.id,
+      userId: user.id,
+      input: { name: "Front Desk" },
+    });
+
+    await expect(
+      updateAgentConfig(db, {
+        organizationId: org.id,
+        userId: user.id,
+        agentId: agent.id,
+        voiceProvider: "openai_realtime",
+      }),
+    ).rejects.toBeInstanceOf(AppError);
+
+    const updated = await updateAgentConfig(db, {
+      organizationId: org.id,
+      userId: user.id,
+      agentId: agent.id,
+      voiceProvider: "vapi",
+      systemPrompt: "Be brief.",
+    });
+    expect(updated.voiceProvider).toBe("vapi");
+  });
+
+  it("allows OpenAI Realtime when the flag is on", async () => {
+    vi.stubEnv("FEATURE_OPENAI_REALTIME", "true");
+    const { org, user } = await seedOrgWithMember();
+    const agent = await createAgent(db, {
+      organizationId: org.id,
+      userId: user.id,
+      input: { name: "Front Desk" },
+    });
+    const updated = await updateAgentConfig(db, {
+      organizationId: org.id,
+      userId: user.id,
+      agentId: agent.id,
+      voiceProvider: "openai_realtime",
+    });
+    expect(updated.voiceProvider).toBe("openai_realtime");
+  });
 });
 
 describe("agent service", () => {

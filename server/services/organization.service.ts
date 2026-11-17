@@ -3,6 +3,8 @@ import type { Database } from "@/db";
 import { organizationMembers, organizations, users } from "@/db/schema";
 import type { MemberRole, Organization } from "@/db/schema";
 import { NotAMemberError, InsufficientRoleError, NotFoundError } from "@/server/errors";
+import { slugify } from "@/lib/slug";
+import { requirePlatformOperator } from "@/server/platform";
 
 export interface OrganizationMembership {
   organizationId: string;
@@ -107,6 +109,76 @@ export async function getOrganization(
     throw new NotFoundError("Organization");
   }
 
+  return organization;
+}
+
+/**
+ * Creates a new client workspace owned by a platform operator. This is
+ * how client workspaces are made while public sign-up is closed: the
+ * operator provisions the workspace, configures it, and then invites the
+ * client in from Settings.
+ */
+export async function provisionWorkspace(
+  db: Database,
+  params: { userId: string; name: string; timezone?: string },
+): Promise<Organization> {
+  await requirePlatformOperator(db, params.userId);
+
+  return db.transaction(async (tx) => {
+    const [organization] = await tx
+      .insert(organizations)
+      .values({
+        name: params.name,
+        slug: slugify(params.name),
+        ...(params.timezone ? { timezone: params.timezone } : {}),
+      })
+      .returning();
+    await tx.insert(organizationMembers).values({
+      organizationId: organization.id,
+      userId: params.userId,
+      role: "owner",
+    });
+    return organization;
+  });
+}
+
+/**
+ * Sets the workspace's local time zone and bookable business hours.
+ * Owners and admins only: these hours decide when the agent is allowed
+ * to book appointments on the business's calendar.
+ */
+export async function updateBusinessSchedule(
+  db: Database,
+  params: {
+    organizationId: string;
+    userId: string;
+    timezone: string;
+    businessHoursStartMinutes: number;
+    businessHoursEndMinutes: number;
+    businessDays: number[];
+  },
+): Promise<Organization> {
+  await requireMembership(db, {
+    organizationId: params.organizationId,
+    userId: params.userId,
+    allowedRoles: ["owner", "admin"],
+  });
+
+  const [organization] = await db
+    .update(organizations)
+    .set({
+      timezone: params.timezone,
+      businessHoursStartMinutes: params.businessHoursStartMinutes,
+      businessHoursEndMinutes: params.businessHoursEndMinutes,
+      businessDays: params.businessDays,
+      updatedAt: new Date(),
+    })
+    .where(eq(organizations.id, params.organizationId))
+    .returning();
+
+  if (!organization) {
+    throw new NotFoundError("Organization");
+  }
   return organization;
 }
 
