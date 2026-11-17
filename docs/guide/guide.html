@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SageLine Guide</title>
+<style>
+  @page { size: Letter; margin: 0.7in 0.75in 0.8in; }
+  :root { --ink:#13201f; --muted:#55615f; --teal:#0f766e; --teal-soft:#e6f3f1; --line:#dfe5e3; --amber:#fff7e0; }
+  * { box-sizing: border-box; }
+  body { font-family: Inter, "Liberation Sans", sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.55; margin: 0; }
+  h1, h2, h3 { font-family: "Inter Display", Inter, sans-serif; line-height: 1.2; margin: 0; }
+  h1 { font-size: 26pt; font-weight: 700; letter-spacing: -0.02em; }
+  h2 { font-size: 18pt; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 4pt; }
+  h3 { font-size: 12pt; font-weight: 650; margin: 14pt 0 4pt; }
+  p { margin: 0 0 8pt; }
+  .lead { font-size: 11.5pt; color: var(--muted); margin-bottom: 14pt; }
+  .eyebrow { font-size: 8.5pt; letter-spacing: 0.16em; text-transform: uppercase; color: var(--teal); font-weight: 700; margin-bottom: 6pt; }
+  section { break-before: page; }
+  section.keep { break-before: auto; margin-top: 22pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 16pt; }
+  li { margin-bottom: 3pt; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 12pt; font-size: 9.6pt; break-inside: avoid; }
+  th { text-align: left; background: var(--teal); color: #fff; font-weight: 600; padding: 6pt 8pt; }
+  td { padding: 6pt 8pt; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:nth-child(even) td { background: #f7faf9; }
+  code { font-family: "JetBrains Mono", monospace; font-size: 8.8pt; background: #eef2f1; padding: 1pt 4pt; border-radius: 3pt; }
+  .card { border: 1px solid var(--line); border-radius: 8pt; padding: 10pt 12pt; break-inside: avoid; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10pt; margin: 8pt 0 14pt; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10pt; margin: 8pt 0 14pt; }
+  .card h4 { margin: 0 0 4pt; font-size: 10.5pt; }
+  .card p { margin: 0; font-size: 9.6pt; color: var(--muted); }
+  .num { font-family: "JetBrains Mono", monospace; color: var(--teal); font-weight: 700; font-size: 9pt; }
+  figure { margin: 8pt 0 14pt; break-inside: avoid; }
+  figure img.crop { max-height: 6.4in; object-fit: cover; object-position: top; }
+  figure img { width: 100%; border: 1px solid var(--line); border-radius: 6pt; display: block; }
+  figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 4pt; }
+  .note { background: var(--amber); border-left: 3pt solid #e0a800; padding: 8pt 10pt; border-radius: 4pt; font-size: 9.6pt; margin: 8pt 0 12pt; break-inside: avoid; }
+  .tip { background: var(--teal-soft); border-left: 3pt solid var(--teal); padding: 8pt 10pt; border-radius: 4pt; font-size: 9.6pt; margin: 8pt 0 12pt; break-inside: avoid; }
+  .faq p.q { font-weight: 650; margin: 10pt 0 2pt; }
+  .faq p.a { color: var(--ink); }
+  .toc { margin-top: 16pt; }
+  .toc div { display: flex; justify-content: space-between; border-bottom: 1px dotted var(--line); padding: 5pt 0; font-size: 10.5pt; }
+  .toc .part { font-weight: 700; color: var(--teal); border-bottom: none; padding-top: 12pt; font-size: 9pt; letter-spacing: 0.12em; text-transform: uppercase; }
+  /* cover */
+  .cover { height: 9.3in; display: flex; flex-direction: column; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 10pt; }
+  .logo { width: 34pt; height: 34pt; border-radius: 9pt; background: linear-gradient(135deg, #14b8a6, #0f766e); display: flex; align-items: center; justify-content: center; }
+  .wordmark { font-family: "Inter Display", Inter; font-size: 18pt; font-weight: 700; }
+  .wordmark span { color: var(--teal); }
+  .cover h1 { font-size: 40pt; line-height: 1.05; margin: 0 0 14pt; }
+  .cover h1 em { font-style: normal; color: var(--teal); }
+  .cover .sub { font-size: 13pt; color: var(--muted); max-width: 5.2in; }
+  .cover-foot { display: flex; justify-content: space-between; align-items: flex-end; border-top: 1px solid var(--line); padding-top: 12pt; font-size: 9.5pt; color: var(--muted); }
+  .pill { display: inline-block; background: var(--teal-soft); color: var(--teal); font-weight: 600; font-size: 8.5pt; padding: 3pt 9pt; border-radius: 99pt; margin-bottom: 18pt; }
+  .contact-box { border: 2px solid var(--teal); border-radius: 10pt; padding: 16pt 18pt; margin-top: 12pt; break-inside: avoid; }
+  .contact-box .big { font-size: 15pt; font-weight: 700; }
+  svg text { font-family: Inter, sans-serif; }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <div class="brand">
+    <div class="logo"><svg width="20" height="20" viewBox="0 0 20 20"><g fill="#fff"><rect x="2" y="8" width="2" height="4" rx="1"/><rect x="6" y="5" width="2" height="10" rx="1"/><rect x="10" y="2" width="2" height="16" rx="1"/><rect x="14" y="6" width="2" height="8" rx="1"/></g></svg></div>
+    <div class="wordmark">Sage<span>Line</span></div>
+  </div>
+  <div>
+    <div class="pill">The SageLine Guide · Early access edition</div>
+    <h1>Every call answered.<br><em>Every job booked.</em></h1>
+    <p class="sub">The complete guide to SageLine: what it is, who it is for, how calls flow, how business owners use it, how it is built, and how to get started.</p>
+  </div>
+  <div class="cover-foot">
+    <div>Version 1.0 · November 2026</div>
+    <div>Contact: Mahek · mahekimtiyaz7@gmail.com</div>
+  </div>
+</div>
+
+<!-- CONTENTS -->
+<section>
+  <div class="eyebrow">Contents</div>
+  <h2>What is in this guide</h2>
+  <p class="lead">Part 1 is for business owners and anyone deciding whether SageLine fits them. Part 2 is for technical readers, partners and anyone running the platform.</p>
+  <div class="toc">
+    <div class="part">Part 1 · Using SageLine</div>
+    <div><span>1. What SageLine is</span><span>3</span></div>
+    <div><span>2. Who it is for</span><span>4</span></div>
+    <div><span>3. How a call works</span><span>5</span></div>
+    <div><span>4. Who does what</span><span>7</span></div>
+    <div><span>5. Getting started</span><span>8</span></div>
+    <div><span>6. A tour of the dashboard</span><span>9</span></div>
+    <div><span>7. Plans and the free pilot</span><span>14</span></div>
+    <div><span>8. Safety, privacy and limits</span><span>14</span></div>
+    <div><span>9. Frequently asked questions</span><span>15</span></div>
+    <div class="part">Part 2 · How SageLine is built</div>
+    <div><span>10. Architecture</span><span>16</span></div>
+    <div><span>11. What happens inside a call</span><span>17</span></div>
+    <div><span>12. Technology and quality</span><span>18</span></div>
+    <div><span>13. Setting up the platform</span><span>19</span></div>
+    <div><span>14. Status and roadmap</span><span>20</span></div>
+    <div><span>15. Contact</span><span>20</span></div>
+  </div>
+</section>
+
+<!-- 1 & 2 -->
+<section>
+  <div class="eyebrow">Part 1 · Using SageLine</div>
+  <h2>1. What SageLine is</h2>
+  <p class="lead">SageLine is an AI phone receptionist for service businesses. It answers the calls you can't, books the job into your calendar, texts the customer a confirmation, and hands urgent calls to you with a quick briefing.</p>
+  <p>For a business that runs on the phone, a missed call is often a lost job: most callers do not leave a voicemail, they ring the next company. SageLine makes sure every call is picked up, day or night, by an assistant that knows your services, prices and hours.</p>
+  <div class="grid3">
+    <div class="card"><h4>Answers every call</h4><p>Picks up straight away, tells callers it is an AI assistant, and holds a natural conversation.</p></div>
+    <div class="card"><h4>Books real appointments</h4><p>Checks your Google Calendar, offers only free slots inside your business hours, and books the job.</p></div>
+    <div class="card"><h4>Knows when to hand off</h4><p>Transfers urgent or unusual calls to your phone, with a spoken summary before you are connected.</p></div>
+    <div class="card"><h4>Texts confirmations</h4><p>Sends the caller a confirmation from your business number, so they are not left wondering.</p></div>
+    <div class="card"><h4>Answers from your documents</h4><p>Uses your price list, FAQ and policies to answer questions, and says so when it doesn't know.</p></div>
+    <div class="card"><h4>Records everything</h4><p>Every call gets a transcript and an outcome in your dashboard. Connect HubSpot and contacts and jobs sync there too.</p></div>
+  </div>
+
+  <section>
+    <h2>2. Who it is for</h2>
+    <p>SageLine is built for owner-run service businesses where the phone is the front door and the owner is often too busy working to answer it.</p>
+    <table>
+      <tr><th style="width:34%">Business type</th><th>Typical problem SageLine solves</th></tr>
+      <tr><td>Plumbers, electricians, HVAC technicians</td><td>On a job with their hands full; the phone rings and a new customer is lost.</td></tr>
+      <tr><td>Cleaners, pest control, locksmiths, handymen, garage door repair</td><td>Small teams with no receptionist; calls come in evenings and weekends.</td></tr>
+      <tr><td>Auto repair, mobile detailing, pet groomers, movers, appliance repair</td><td>Booking-driven work where every unanswered call is an empty slot.</td></tr>
+      <tr><td>Salons, barbers and other appointment businesses</td><td>Staff are with clients all day and cannot stop to take bookings.</td></tr>
+    </table>
+    <div class="tip"><b>A good fit:</b> you get calls you cannot always answer, you book work by appointment, and losing even one job a month costs more than a monthly subscription.</div>
+  </section>
+</section>
+
+<!-- 3 -->
+<section>
+  <h2>3. How a call works</h2>
+  <p class="lead">Every call ends in one of three places: booked, answered, or handed to you. You can read every one of them afterwards.</p>
+  <figure>
+    <svg viewBox="0 0 760 430" width="100%" role="img" aria-label="Call flow">
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a9592"/></marker></defs>
+      <g fill="none" stroke="#8a9592" stroke-width="1.3">
+        <path d="M184 100H208" marker-end="url(#a)"/><path d="M368 100H392" marker-end="url(#a)"/><path d="M552 100H584" marker-end="url(#a)"/>
+        <path d="M652 144V222" marker-end="url(#a)"/><path d="M652 190H288V222" marker-end="url(#a)"/><path d="M472 190V222" marker-end="url(#a)"/>
+        <path d="M208 250H184" marker-end="url(#a)"/>
+        <path d="M104 278V318H652"/><path d="M472 278V318"/><path d="M652 278V318"/><path d="M380 318V352" marker-end="url(#a)"/>
+      </g>
+      <g fill="#fff" stroke="#c9d3d1" stroke-width="1.2">
+        <rect x="24" y="72" width="160" height="56" rx="8"/><rect x="208" y="72" width="160" height="56" rx="8"/><rect x="392" y="72" width="160" height="56" rx="8"/>
+        <polygon points="584,100 652,56 720,100 652,144"/>
+        <rect x="24" y="222" width="160" height="56" rx="8"/><rect x="208" y="222" width="160" height="56" rx="8"/><rect x="392" y="222" width="160" height="56" rx="8"/><rect x="572" y="222" width="160" height="56" rx="8"/>
+      </g>
+      <rect x="250" y="352" width="260" height="56" rx="8" fill="#e6f3f1" stroke="#0f766e" stroke-width="2"/>
+      <g font-size="13" fill="#13201f" text-anchor="middle">
+        <text x="104" y="96">Caller dials the</text><text x="104" y="112">business number</text>
+        <text x="288" y="96">SageLine finds the</text><text x="288" y="112">business by number</text>
+        <text x="472" y="96">AI answers, says</text><text x="472" y="112">it is an assistant</text>
+        <text x="652" y="96">What does the</text><text x="652" y="112">caller need?</text>
+        <text x="288" y="246">Books a free slot</text><text x="288" y="262">in Google Calendar</text>
+        <text x="104" y="246">Texts the caller</text><text x="104" y="262">a confirmation</text>
+        <text x="472" y="246">Transfers to the</text><text x="472" y="262">owner with briefing</text>
+        <text x="652" y="246">Answers from the</text><text x="652" y="262">business documents</text>
+        <text x="380" y="376" font-weight="700">Owner sees every call</text><text x="380" y="392">transcript and outcome in the dashboard</text>
+      </g>
+      <g font-size="11.5" fill="#55615f"><text x="294" y="210">a booking</text><text x="478" y="210">urgent</text><text x="658" y="210">a question</text></g>
+      <text x="24" y="30" font-size="15" font-weight="700" fill="#13201f">Every call ends booked, answered, or handed to the owner</text>
+      <text x="24" y="50" font-size="11.5" fill="#55615f">When the monthly minutes are used up, calls forward straight to the owner instead.</text>
+    </svg>
+  </figure>
+  <h3>A real conversation, start to finish</h3>
+  <p>Below is what the business owner sees after a booking call: who called, how long it took, the outcome, and the full transcript.</p>
+  <figure><img src="img/call-detail.png" alt="Call detail with transcript"><figcaption>Call detail page. Sample data from a demo workspace (Rivera Plumbing, Austin TX).</figcaption></figure>
+</section>
+
+<!-- 4 & 5 -->
+<section>
+  <h2>4. Who does what</h2>
+  <p class="lead">Three people touch SageLine. The business owner does very little; during early access the SageLine team does the setup.</p>
+  <table>
+    <tr><th style="width:20%">Who</th><th style="width:40%">What they do</th><th>What they see</th></tr>
+    <tr><td><b>The caller</b><br>(your customer)</td><td>Calls your SageLine number, describes what they need, picks a time, gets a text confirmation, or is put through to you.</td><td>A friendly assistant that answers immediately and says up front it is an AI.</td></tr>
+    <tr><td><b>The business owner</b><br>(you)</td><td>Answers the urgent calls SageLine transfers. Connects Google Calendar once. Adjusts business hours when they change.</td><td>New bookings in Google Calendar, contacts and jobs in HubSpot, every call and transcript in the dashboard.</td></tr>
+    <tr><td><b>The SageLine team</b><br>(operator)</td><td>Sets up the workspace, phone number and agent; writes the agent's script; tests it; tunes it from real calls.</td><td>Usage, call quality and anything that needs fixing.</td></tr>
+  </table>
+
+  <section>
+    <h2>5. Getting started</h2>
+    <p class="lead">From first call to live: a few days, and about 30 minutes of your time.</p>
+    <div class="grid2">
+      <div class="card"><div class="num">01</div><h4>Tell us how you work</h4><p>A 15-minute call: your services, prices, hours, service area, and which calls must come straight to you.</p></div>
+      <div class="card"><div class="num">02</div><h4>We set it all up</h4><p>We get your number, write your agent's script, load your documents and connect your calendar.</p></div>
+      <div class="card"><div class="num">03</div><h4>Test it together</h4><p>Call it yourself: ask for a quote, book a job, ask for a person. We tweak it until it sounds like your business.</p></div>
+      <div class="card"><div class="num">04</div><h4>Go live</h4><p>Put the number on your website and Google listing, or forward your missed calls to it. Bookings land in your calendar.</p></div>
+    </div>
+    <h3>What we need from you</h3>
+    <ul>
+      <li>Business name, the services you offer, your service area, and prices or price ranges.</li>
+      <li>Opening hours, the days you work, and your time zone.</li>
+      <li>The phone number urgent calls should be transferred to.</li>
+      <li>Access to the Google Calendar you want bookings in (and HubSpot, if you use it).</li>
+      <li>Any price list, FAQ or policy document, and anything the agent must never promise.</li>
+    </ul>
+    <h3>How callers reach your agent</h3>
+    <p>You can <b>publish the SageLine number</b> (website, Google Business Profile, ads), or <b>keep your current number</b> and set it to forward unanswered or after-hours calls to SageLine. Either way, your existing number keeps working.</p>
+  </section>
+</section>
+
+<!-- 6 dashboard tour -->
+<section>
+  <h2>6. A tour of the dashboard</h2>
+  <p class="lead">Owners sign in at any time to see what the agent has done. Everything below is from a demo workspace with sample data.</p>
+  <h3>Overview</h3>
+  <p>The home screen shows your agents, phone numbers, calls handled and appointments booked at a glance. A setup checklist appears here until your workspace is fully live.</p>
+  <figure><img src="img/dashboard.png" alt="Dashboard overview"><figcaption>Overview: calls handled and appointments booked.</figcaption></figure>
+  <h3>Calls</h3>
+  <p>Every inbound call is listed with the caller, time, duration, status and outcome (appointment booked, job created, transferred, text sent). Open one to read the full transcript.</p>
+  <figure><img src="img/calls.png" alt="Calls list"><figcaption>Calls: every conversation with its outcome.</figcaption></figure>
+</section>
+
+<section>
+  <h3>Analytics</h3>
+  <p>Call volume over the last 14 days, outcomes, average call length, and which actions the agent took most (checking availability, booking, texting, transferring).</p>
+  <figure><img class="crop" src="img/analytics.png" alt="Analytics"><figcaption>Analytics: volume, outcomes and agent actions.</figcaption></figure>
+</section>
+
+<section>
+  <h3>Agents</h3>
+  <p>The agent's instructions, the transfer number for urgent calls, and its knowledge documents (price list, FAQ, policies). The SageLine team sets these up with you; you can ask for changes at any time.</p>
+  <figure><img class="crop" src="img/agents.png" alt="Agent settings"><figcaption>Agents: instructions, transfer number and knowledge documents.</figcaption></figure>
+</section>
+
+<section>
+  <h3>Settings</h3>
+  <p>Your call minutes this month, your business hours and time zone (the agent only books inside them), Google Calendar and HubSpot connections, and the people in your workspace.</p>
+  <figure><img class="crop" src="img/settings.png" alt="Settings"><figcaption>Settings: minutes used, business hours, integrations and members.</figcaption></figure>
+</section>
+
+<!-- 7 & 8 -->
+<section>
+  <h2>7. Plans and the free pilot</h2>
+  <p class="lead">Every business starts with a free 30-day pilot. No card, no automatic charge.</p>
+  <table>
+    <tr><th>Plan</th><th>Price</th><th>Call minutes / month</th><th>Best for</th></tr>
+    <tr><td><b>Pilot</b></td><td>Free for 30 days</td><td>300</td><td>Trying SageLine with real calls</td></tr>
+    <tr><td><b>Starter</b></td><td>$99 / month</td><td>300</td><td>Solo owners missing a few calls a day</td></tr>
+    <tr><td><b>Pro</b></td><td>$199 / month</td><td>800</td><td>Small teams and busy seasons</td></tr>
+    <tr><td>Extra minutes</td><td>$0.40 / minute</td><td>Above your allowance</td><td>Either plan</td></tr>
+  </table>
+  <p style="font-size:9pt;color:var(--muted)">Early-access pricing; it may change, and any change is agreed with you in writing first. When your monthly minutes run out, new calls forward to your phone instead of the AI, so you never get a surprise bill.</p>
+
+  <section class="keep">
+    <h2>8. Safety, privacy and limits</h2>
+    <div class="grid2">
+      <div class="card"><h4>Honest with callers</h4><p>Every call opens with "I'm an AI assistant, and this call may be recorded." You remain responsible for any extra notice your local rules require.</p></div>
+      <div class="card"><h4>Your data stays yours</h4><p>Transcripts are stored for you. We do not sell data or use it to train our own AI models. Calendar and CRM credentials are stored encrypted.</p></div>
+      <div class="card"><h4>Customer details protected</h4><p>The agent only ever looks up or texts the person on the call. A caller cannot ask it for another customer's details.</p></div>
+      <div class="card"><h4>Separate workspaces</h4><p>Each business's agents, numbers, calls and customers are kept apart; one business can never see another's data.</p></div>
+      <div class="card"><h4>Books only real slots</h4><p>Appointments are offered only inside your hours, in your time zone, in free calendar slots, never in the past.</p></div>
+      <div class="card"><h4>Cost limits</h4><p>A monthly minute allowance per workspace and a 15-minute cap per call stop runaway usage.</p></div>
+    </div>
+    <p style="font-size:9pt;color:var(--muted)">Full details: the Terms of Service and Privacy Policy on the SageLine website.</p>
+  </section>
+</section>
+
+<!-- 9 FAQ -->
+<section class="faq">
+  <h2>9. Frequently asked questions</h2>
+  <p class="q">Do I need a new phone number?</p>
+  <p class="a">SageLine answers on its own number. Most owners either publish that number, or keep their current one and forward unanswered calls to it. Your existing number keeps working.</p>
+  <p class="q">Will callers know it is an AI?</p>
+  <p class="a">Yes. It says so at the start of every call. Most callers care more about getting booked quickly than about who answered.</p>
+  <p class="q">What if a call is urgent, or the AI gets confused?</p>
+  <p class="a">It transfers the call to your phone and tells you what the caller wants before connecting you. If you don't answer, the caller is told to try again later.</p>
+  <p class="q">Which calendar and CRM does it work with?</p>
+  <p class="a">Google Calendar for bookings and HubSpot for contacts and jobs. Other tools are on the roadmap.</p>
+  <p class="q">Can it make outbound calls, like reminders?</p>
+  <p class="a">Not yet. Today SageLine answers incoming calls and texts confirmations to callers. Outbound calling will open once opt-out handling and calling-hour limits are in place.</p>
+  <p class="q">What if I go over my minutes?</p>
+  <p class="a">New calls forward to your phone instead of the AI until the next month or until you move up a plan. No surprise bills.</p>
+  <p class="q">How long does setup take?</p>
+  <p class="a">About an hour of our time and 15–30 minutes of yours, usually live within a few days.</p>
+  <p class="q">Can I cancel?</p>
+  <p class="a">Yes, at any time. The pilot needs no card and has no automatic charge.</p>
+  <p class="q">How do I get started?</p>
+  <p class="a">Email Mahek at mahekimtiyaz7@gmail.com with your business name and the best time to talk. See section 15.</p>
+</section>
+
+<!-- PART 2 -->
+<section>
+  <div class="eyebrow">Part 2 · How SageLine is built</div>
+  <h2>10. Architecture</h2>
+  <p class="lead">SageLine is a multi-tenant web platform that sits between the phone network, a voice-AI runtime, and the business's own tools. Our own database, not the phone provider, decides which business and agent answer each call.</p>
+  <figure>
+    <svg viewBox="0 0 760 390" width="100%" role="img" aria-label="Architecture">
+      <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a9592"/></marker></defs>
+      <text x="24" y="28" font-size="15" font-weight="700" fill="#13201f">One platform routes every call to the right business</text>
+      <g fill="#fff" stroke="#c9d3d1" stroke-width="1.2">
+        <rect x="24" y="70" width="130" height="64" rx="8"/>
+        <rect x="190" y="70" width="140" height="64" rx="8"/>
+        <rect x="610" y="70" width="130" height="64" rx="8"/>
+        <rect x="24" y="290" width="160" height="64" rx="8"/>
+        <rect x="216" y="290" width="160" height="64" rx="8"/>
+        <rect x="408" y="290" width="160" height="64" rx="8"/>
+        <rect x="600" y="290" width="140" height="64" rx="8"/>
+      </g>
+      <rect x="366" y="56" width="210" height="194" rx="10" fill="#e6f3f1" stroke="#0f766e" stroke-width="2"/>
+      <g fill="none" stroke="#8a9592" stroke-width="1.3">
+        <path d="M154 102H190" marker-end="url(#b)"/>
+        <path d="M330 102H366" marker-end="url(#b)"/>
+        <path d="M576 102H610" marker-end="url(#b)"/>
+        <path d="M610 118H576" marker-end="url(#b)"/>
+        <path d="M410 250V262H104V290" marker-end="url(#b)"/>
+        <path d="M440 250V270H296V290" marker-end="url(#b)"/>
+        <path d="M488 250V290" marker-end="url(#b)"/>
+        <path d="M540 250V270H670V290" marker-end="url(#b)"/>
+      </g>
+      <g font-size="12.5" fill="#13201f" text-anchor="middle">
+        <text x="89" y="98" font-weight="700">Caller</text><text x="89" y="116" font-size="11" fill="#55615f">any phone</text>
+        <text x="260" y="98" font-weight="700">Twilio</text><text x="260" y="116" font-size="11" fill="#55615f">phone number, SMS</text>
+        <text x="675" y="98" font-weight="700">Vapi</text><text x="675" y="116" font-size="11" fill="#55615f">voice AI runtime</text>
+        <text x="471" y="82" font-weight="700" font-size="13.5">SageLine</text>
+        <text x="471" y="100" font-size="11" fill="#55615f">Next.js on Vercel</text>
+        <text x="471" y="126" font-size="11">Routes call by dialled number</text>
+        <text x="471" y="144" font-size="11">Runs the agent's tools safely</text>
+        <text x="471" y="162" font-size="11">Stores calls and transcripts</text>
+        <text x="471" y="180" font-size="11">Dashboard, API, limits</text>
+        <text x="471" y="198" font-size="11">Enforces hours and minutes</text>
+        <text x="471" y="230" font-size="11" fill="#0f766e" font-weight="700">PostgreSQL (Neon)</text>
+        <text x="104" y="318" font-weight="700">Google Calendar</text><text x="104" y="336" font-size="11" fill="#55615f">availability, bookings</text>
+        <text x="296" y="318" font-weight="700">HubSpot</text><text x="296" y="336" font-size="11" fill="#55615f">contacts, deals</text>
+        <text x="488" y="318" font-weight="700">Twilio SMS / transfer</text><text x="488" y="336" font-size="11" fill="#55615f">texts, live handoff</text>
+        <text x="670" y="318" font-weight="700">OpenAI</text><text x="670" y="336" font-size="11" fill="#55615f">transfer briefings</text>
+      </g>
+      <g font-size="10.5" fill="#55615f"><text x="172" y="94" text-anchor="middle">call</text><text x="348" y="94" text-anchor="middle">event</text><text x="593" y="94" text-anchor="middle">audio</text><text x="593" y="146" text-anchor="middle">tools</text></g>
+    </svg>
+  </figure>
+  <h3>The two rules the platform is built on</h3>
+  <ol>
+    <li><b>The phone number decides the agent, nothing else.</b> When a call arrives, SageLine looks up the dialled number in its own <code>phone_numbers</code> table to find the business and agent. Nothing a caller says, and nothing the AI produces, can switch the call to another business.</li>
+    <li><b>The AI never touches the database directly.</b> The language model can only request one of a fixed set of tools by name. Each request is validated against a schema, scoped to the business on the call, executed, and logged.</li>
+  </ol>
+</section>
+
+<!-- 11 & 12 -->
+<section>
+  <h2>11. What happens inside a call</h2>
+  <ol>
+    <li><b>Twilio</b> receives the call and sends a signed webhook to SageLine. SageLine verifies the signature and ignores retries of the same call.</li>
+    <li>SageLine finds the business by the dialled number and checks this month's minute allowance. Over the limit, the call is forwarded to the owner.</li>
+    <li>SageLine asks <b>Vapi</b> to start the AI agent and connects the caller to it. The agent opens with the AI and recording disclosure.</li>
+    <li>During the conversation the agent calls SageLine's tools; SageLine runs each one for that business only and returns the result.</li>
+    <li>Vapi reports status, transcript lines and an end-of-call report; SageLine stores them in order, even when they arrive out of order.</li>
+  </ol>
+  <h3>The agent's tools</h3>
+  <table>
+    <tr><th style="width:24%">Tool</th><th>What it does</th><th style="width:30%">Built-in safeguard</th></tr>
+    <tr><td><code>check_availability</code></td><td>Free slots on a date, in the business's local time; also tells the AI today's date</td><td>Business hours, open days, time zone, no past slots</td></tr>
+    <tr><td><code>book_appointment</code></td><td>Creates the booking in Google Calendar and the database</td><td>Refuses taken, past or out-of-hours times</td></tr>
+    <tr><td><code>get_customer</code></td><td>Looks up the caller in the business's records and HubSpot</td><td>Only the caller's own number</td></tr>
+    <tr><td><code>create_customer</code></td><td>Adds a customer, synced to HubSpot</td><td>Scoped to the business</td></tr>
+    <tr><td><code>create_job</code></td><td>Creates a work order (a HubSpot deal when connected)</td><td>Scoped to the business</td></tr>
+    <tr><td><code>send_sms</code></td><td>Texts the caller from the business's number</td><td>Caller only; 3 texts per call</td></tr>
+    <tr><td><code>transfer_call</code></td><td>Puts the caller through to the owner, with an AI briefing</td><td>Fixed, pre-set transfer number only</td></tr>
+  </table>
+
+  <section>
+    <h2>12. Technology and quality</h2>
+    <table>
+      <tr><th style="width:26%">Layer</th><th>Technology</th></tr>
+      <tr><td>Web app and API</td><td>Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS</td></tr>
+      <tr><td>Database</td><td>PostgreSQL with Drizzle ORM and versioned migrations</td></tr>
+      <tr><td>Voice</td><td>Twilio (numbers, SMS, transfers) and Vapi (speech, AI conversation); an optional Twilio Media Streams + OpenAI Realtime path is built but switched off</td></tr>
+      <tr><td>Integrations</td><td>Google Calendar and HubSpot over OAuth, with refresh tokens encrypted (AES-256-GCM)</td></tr>
+      <tr><td>Accounts and security</td><td>bcrypt passwords, signed session cookies, role-based workspaces, rate limiting, signed webhooks, hashed API keys</td></tr>
+      <tr><td>Public API</td><td>Read-only, versioned REST API (<code>/api/v1</code>) with workspace API keys</td></tr>
+      <tr><td>Hosting and ops</td><td>Vercel, Neon Postgres, daily maintenance job, health check endpoint</td></tr>
+    </table>
+    <p><b>Quality:</b> 270 automated tests run against a real Postgres engine, covering tenant isolation, the tool safeguards, time zones and daylight saving, the minute limit, webhook ordering and more. Type checking, linting and a production build run on every change.</p>
+  </section>
+</section>
+
+<!-- 13 -->
+<section>
+  <h2>13. Setting up the platform</h2>
+  <p class="lead" style="margin-bottom:8pt">For the team running SageLine. Each step is done once; adding a new business afterwards takes about an hour.</p>
+  <h3 style="margin-top:8pt">One-time platform setup</h3>
+  <ol>
+    <li>Create a PostgreSQL database (Neon) and a Vercel project from the repository. Build command: <code>npm run db:migrate &amp;&amp; npm run build</code>.</li>
+    <li>Add the environment variables below in Vercel, deploy, and check <code>/api/health</code> returns <code>"status":"ok"</code>.</li>
+    <li>Point the Twilio number's voice webhook at <code>/api/voice/twilio/inbound</code>; set Vapi's server URL to <code>/api/voice/vapi/events</code> with the shared secret.</li>
+    <li>Create a Google Cloud OAuth client (and optionally a HubSpot app) for calendar and CRM connections.</li>
+  </ol>
+  <table style="font-size:8.8pt;margin:4pt 0 8pt">
+    <tr><th style="width:38%">Variable</th><th>Purpose</th></tr>
+    <tr><td><code>DATABASE_URL</code>, <code>SESSION_SECRET</code>, <code>APP_URL</code></td><td>Database, session signing, the app's public address</td></tr>
+    <tr><td><code>PLATFORM_OPERATOR_EMAILS</code></td><td>Who can provision workspaces, register numbers and set limits</td></tr>
+    <tr><td><code>TWILIO_ACCOUNT_SID</code>, <code>TWILIO_AUTH_TOKEN</code></td><td>Calls, texts, transfers, webhook signatures</td></tr>
+    <tr><td><code>VAPI_PRIVATE_API_KEY</code>, <code>VAPI_WEBHOOK_SECRET</code></td><td>Voice AI runtime and its webhook secret</td></tr>
+    <tr><td><code>OPENAI_API_KEY</code></td><td>Spoken briefings before a transfer</td></tr>
+    <tr><td><code>GOOGLE_*</code>, <code>HUBSPOT_*</code>, token encryption keys</td><td>Calendar and CRM connections</td></tr>
+    <tr><td><code>CRON_SECRET</code>, <code>EMAIL_*</code></td><td>Daily maintenance job and invitation emails</td></tr>
+    <tr><td><code>ALLOW_PUBLIC_SIGNUP</code>, <code>FEATURE_*</code></td><td>Open sign-up and switched-off features (all off by default)</td></tr>
+  </table>
+  <h3 style="margin-top:8pt">Adding a new business</h3>
+  <ol>
+    <li>Settings → <b>Provision a client workspace</b> (name and time zone).</li>
+    <li>Buy a local number in Twilio, import it into Vapi, and register it under <b>Phone Numbers</b>.</li>
+    <li>Create the agent: instructions, transfer number, documents; <b>Sync to Vapi</b>.</li>
+    <li>Set business hours and the monthly minute limit.</li>
+    <li>Invite the owner as an admin; they connect Google Calendar.</li>
+    <li>Run the test-call script, then go live.</li>
+  </ol>
+</section>
+
+<!-- 14 & 15 -->
+<section>
+  <h2>14. Status and roadmap</h2>
+  <p class="lead">SageLine is in early access: the platform is built and tested, and we are onboarding a small number of businesses with hands-on setup.</p>
+  <table>
+    <tr><th style="width:50%">Available now</th><th>Coming next</th></tr>
+    <tr><td>Inbound call answering with AI disclosure</td><td>Self-service sign-up and online billing</td></tr>
+    <tr><td>Google Calendar booking in local business hours</td><td>Outbound calls (reminders, follow-ups) with opt-out handling</td></tr>
+    <tr><td>Text confirmations and live transfer with briefing</td><td>More calendars and CRMs</td></tr>
+    <tr><td>Answers from your documents</td><td>Configurable per-service appointment lengths</td></tr>
+    <tr><td>HubSpot contacts and deals</td><td>Password reset and team management</td></tr>
+    <tr><td>Dashboard, transcripts, analytics, read-only API</td><td>Write API and webhooks</td></tr>
+  </table>
+
+  <section class="keep">
+    <h2>15. Contact</h2>
+    <p>Want SageLine to answer your calls, try the free pilot, partner with us, or ask a question? Get in touch.</p>
+    <div class="contact-box">
+      <div class="big">Mahek, founder of SageLine</div>
+      <p style="margin:6pt 0 0;font-size:11.5pt">Email: <b>mahekimtiyaz7@gmail.com</b></p>
+      <p style="margin:4pt 0 0;color:var(--muted)">Include your business name, what kind of calls you get, and the best time to talk.</p>
+    </div>
+    <p style="margin-top:16pt;font-size:9pt;color:var(--muted)">© 2026 SageLine. Screenshots show a demo workspace with sample data. Pricing and features reflect the early-access edition and may change.</p>
+  </section>
+</section>
+
+</body>
+</html>
