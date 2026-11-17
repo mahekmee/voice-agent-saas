@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, max } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Database } from "@/db";
 import {
   agents,
@@ -300,6 +300,16 @@ const VAPI_STATUS_MAP: Record<string, CallStatus> = {
   ended: "completed", // refined by applyEndOfCallReport moments later
 };
 
+/** Lifecycle order. A status-update may only move a call forward. */
+const STATUS_RANK: Record<CallStatus, number> = {
+  ringing: 0,
+  in_progress: 1,
+  completed: 2,
+  failed: 2,
+  no_answer: 2,
+  voicemail: 2,
+};
+
 export async function applyStatusUpdate(
   db: Database,
   params: { vapiCallId: string; vapiStatus: string; timestampMs?: number },
@@ -310,7 +320,15 @@ export async function applyStatusUpdate(
     return null;
   }
 
-  const nextStatus = VAPI_STATUS_MAP[params.vapiStatus] ?? call.status;
+  // Vapi sends status-update and end-of-call-report concurrently, so they
+  // can arrive in either order. Once the end-of-call report has set the
+  // final outcome (endedAt is set), a late status-update must not
+  // overwrite it, and a call never moves backwards (in_progress -> ringing).
+  if (call.endedAt) {
+    return call;
+  }
+  const mapped = VAPI_STATUS_MAP[params.vapiStatus] ?? call.status;
+  const nextStatus = STATUS_RANK[mapped] >= STATUS_RANK[call.status] ? mapped : call.status;
   const answeredAt =
     !call.answeredAt && nextStatus === "in_progress"
       ? params.timestampMs
@@ -321,10 +339,12 @@ export async function applyStatusUpdate(
   const [updated] = await db
     .update(calls)
     .set({ status: nextStatus, answeredAt, updatedAt: new Date() })
-    .where(eq(calls.id, call.id))
+    // Re-checked in the WHERE so a report landing between the read and
+    // this write still wins.
+    .where(and(eq(calls.id, call.id), isNull(calls.endedAt)))
     .returning();
 
-  return updated;
+  return updated ?? (await findCallByVapiCallId(db, params.vapiCallId));
 }
 
 const ENDED_REASON_STATUS_MAP: Array<[RegExp, CallStatus]> = [
@@ -432,25 +452,32 @@ export async function appendTranscript(
     metadata?: Record<string, unknown>;
   },
 ): Promise<CallTranscript> {
-  const [{ value: currentMax }] = await db
-    .select({ value: max(callTranscripts.sequenceNumber) })
-    .from(callTranscripts)
-    .where(eq(callTranscripts.callId, params.callId));
-
-  const [row] = await db
-    .insert(callTranscripts)
-    .values({
-      callId: params.callId,
-      role: params.role,
-      content: params.content,
-      timestamp: params.timestamp ?? new Date(),
-      sequenceNumber: (currentMax ?? 0) + 1,
-      metadata: params.metadata,
-    })
-    .returning();
-
-  return row;
+  // Sequence numbers are max + 1 under a unique (call_id, sequence)
+  // index. The next number is computed inside the INSERT itself, so the
+  // read and the write are one statement. If two webhooks for the same
+  // call still collide under concurrency, the loser hits the unique
+  // index and retries with the next number instead of the line being lost.
+  const MAX_ATTEMPTS = 10;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      const [row] = await db
+        .insert(callTranscripts)
+        .values({
+          callId: params.callId,
+          role: params.role,
+          content: params.content,
+          timestamp: params.timestamp ?? new Date(),
+          sequenceNumber: sql`(select coalesce(max(${callTranscripts.sequenceNumber}), 0) + 1 from ${callTranscripts} where ${callTranscripts.callId} = ${params.callId})`,
+          metadata: params.metadata,
+        })
+        .returning();
+      return row;
+    } catch (error) {
+      if (!isUniqueViolation(error) || attempt >= MAX_ATTEMPTS) throw error;
+    }
+  }
 }
+
 
 // ---------------------------------------------------------------------
 // Webhook idempotency ledger

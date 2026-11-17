@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "../db-test-helper";
-import { agents, organizationMembers, organizations, phoneNumbers, users } from "@/db/schema";
+import { agents, callTranscripts, organizationMembers, organizations, phoneNumbers, users } from "@/db/schema";
 import {
   appendTranscript,
   applyEndOfCallReport,
@@ -332,5 +332,53 @@ describe("tenant isolation for calls", () => {
     await expect(
       listCalls(db, { organizationId: orgA.org.id, userId: outsider.id }),
     ).rejects.toBeInstanceOf(NotAMemberError);
+  });
+});
+
+describe("out-of-order Vapi events", () => {
+  async function startVapiCall() {
+    const { org, agent, phoneNumber } = await seedOrgWithAgentAndNumber();
+    const vapiCallId = `vapi-${crypto.randomUUID()}`;
+    const call = await startCall(db, {
+      organizationId: org.id,
+      agentId: agent.id,
+      phoneNumberId: phoneNumber.id,
+      twilioCallSid: `CA${crypto.randomUUID().replace(/-/g, "").slice(0, 30)}`,
+      vapiCallId,
+      fromNumber: "+15005550006",
+      toNumber: phoneNumber.e164Number,
+    });
+    return { call, vapiCallId };
+  }
+
+  it("keeps the end-of-call outcome when a status-update arrives late", async () => {
+    const { vapiCallId } = await startVapiCall();
+    await applyStatusUpdate(db, { vapiCallId, vapiStatus: "in-progress" });
+    await applyEndOfCallReport(db, { vapiCallId, endedReason: "voicemail", durationSeconds: 20 });
+
+    const late = await applyStatusUpdate(db, { vapiCallId, vapiStatus: "ended" });
+    expect(late?.status).toBe("voicemail");
+    const lateInProgress = await applyStatusUpdate(db, { vapiCallId, vapiStatus: "in-progress" });
+    expect(lateInProgress?.status).toBe("voicemail");
+  });
+
+  it("never moves a live call backwards", async () => {
+    const { vapiCallId } = await startVapiCall();
+    await applyStatusUpdate(db, { vapiCallId, vapiStatus: "in-progress" });
+    const stale = await applyStatusUpdate(db, { vapiCallId, vapiStatus: "ringing" });
+    expect(stale?.status).toBe("in_progress");
+  });
+
+  it("keeps every transcript line when several arrive at once", async () => {
+    const { call } = await startVapiCall();
+    const lines = Array.from({ length: 6 }, (_, i) => `line ${i}`);
+    await Promise.all(
+      lines.map((content) => appendTranscript(db, { callId: call.id, role: "user", content })),
+    );
+
+    const rows = await db.select().from(callTranscripts).where(eq(callTranscripts.callId, call.id));
+    expect(rows).toHaveLength(6);
+    expect(new Set(rows.map((r) => r.sequenceNumber)).size).toBe(6);
+    expect(rows.map((r) => r.content).sort()).toEqual([...lines].sort());
   });
 });

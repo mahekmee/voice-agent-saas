@@ -12,6 +12,8 @@ import {
 } from "@/server/services/call.service";
 import { verifyVapiWebhookSecret } from "@/server/integrations/vapi/verify";
 import {
+  endedReasonOf,
+  normalizeToolCall,
   vapiEndOfCallReportSchema,
   vapiEnvelopeSchema,
   vapiStatusUpdateSchema,
@@ -89,10 +91,14 @@ export async function POST(request: NextRequest) {
     }
 
     const results = await Promise.all(
-      parsed.data.message.toolCallList.map(async (toolCall) => {
+      parsed.data.message.toolCallList.map(async (rawToolCall) => {
+        const toolCall = normalizeToolCall(rawToolCall);
+        if (!toolCall.name) {
+          return { toolCallId: toolCall.id, result: "Unknown tool." };
+        }
         const result = await executeTool(db, {
           toolName: toolCall.name,
-          rawInput: toolCall.parameters ?? toolCall.arguments ?? {},
+          rawInput: toolCall.input,
           context: { organizationId: call.organizationId, agentId: call.agentId, callId: call.id },
         });
         return {
@@ -157,7 +163,7 @@ export async function POST(request: NextRequest) {
         if (parsed.success) {
           await applyEndOfCallReport(db, {
             vapiCallId: parsed.data.message.call.id,
-            endedReason: parsed.data.message.call.endedReason,
+            endedReason: endedReasonOf(parsed.data.message),
             durationSeconds: parsed.data.message.durationSeconds,
             endedAtMs: parsed.data.message.timestamp,
             summary: parsed.data.message.summary ?? parsed.data.message.analysis?.summary,
