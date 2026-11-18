@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { Sidebar } from "@/components/dashboard/sidebar";
-import { Topbar } from "@/components/dashboard/topbar";
+import { AppHeader } from "@/components/dashboard/app-header";
+import { BottomTabs } from "@/components/dashboard/bottom-tabs";
 import { isOutboundCampaignsEnabled } from "@/lib/features";
 import {
   getActiveOrganizationId,
@@ -33,19 +33,18 @@ export default async function DashboardLayout({
   }
 
   return (
-    <div className="flex min-h-screen">
-      <Sidebar showCampaigns={isOutboundCampaignsEnabled()} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar
-          userEmail={user.email}
-          organizations={organizations}
-          activeOrganizationId={organizationId}
-          showCampaigns={isOutboundCampaignsEnabled()}
-        />
-        <main className="flex-1 animate-fade-in bg-background px-4 py-6 sm:px-8 sm:py-8">
-          {children}
-        </main>
-      </div>
+    <div className="flex min-h-screen flex-col">
+      <AppHeader
+        userEmail={user.email}
+        userName={user.name}
+        organizations={organizations}
+        activeOrganizationId={organizationId}
+        showCampaigns={isOutboundCampaignsEnabled()}
+      />
+      <main className="mx-auto w-full max-w-[1240px] flex-1 animate-fade-in px-4 pb-28 pt-6 sm:px-6 sm:pt-8 md:pb-12">
+        {children}
+      </main>
+      <BottomTabs />
     </div>
   );
 }

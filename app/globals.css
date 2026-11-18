@@ -26,6 +26,17 @@
   --glow-b: rgba(34, 211, 238, 0.14);
   --glow-c: rgba(163, 230, 53, 0.1);
   --shadow-color: rgba(9, 40, 38, 0.16);
+  /* Owner dashboard: status colours (light) */
+  --accent-soft: #e7f2ef;
+  --accent-ink: #0b5a54;
+  --warn-bg: #fff6e3;
+  --warn-border: #f1d9a6;
+  --warn-fg: #7a4a00;
+  --info-bg: #e8eefb;
+  --info-fg: #24439a;
+  --chip: #efede6;
+  --chip-fg: #3f4b49;
+  --live: #12a150;
 }
 
 .dark {
@@ -48,6 +59,17 @@
   --glow-b: rgba(56, 189, 248, 0.18);
   --glow-c: rgba(163, 230, 53, 0.08);
   --shadow-color: rgba(0, 0, 0, 0.55);
+  /* Owner dashboard: status colours (dark) */
+  --accent-soft: rgba(45, 212, 191, 0.12);
+  --accent-ink: #5eead4;
+  --warn-bg: #2a2110;
+  --warn-border: #5a4518;
+  --warn-fg: #f3c76b;
+  --info-bg: #16213a;
+  --info-fg: #a9c1f7;
+  --chip: #1c2526;
+  --chip-fg: #c3cfcd;
+  --live: #34d399;
 }
 
 @theme inline {
@@ -64,6 +86,17 @@
   --color-sidebar-muted: var(--sidebar-muted);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-space-grotesk), var(--font-geist-sans);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-border: var(--warn-border);
+  --color-warn-fg: var(--warn-fg);
+  --color-info-bg: var(--info-bg);
+  --color-info-fg: var(--info-fg);
+  --color-chip: var(--chip);
+  --color-chip-fg: var(--chip-fg);
+  --color-live: var(--live);
 }
 
 html {

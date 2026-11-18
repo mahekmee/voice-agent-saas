@@ -56,6 +56,7 @@ export function formatLongDate(date: Date, timeZone: string): string {
 /** "morning" | "afternoon" | "evening" for a greeting, in the business's time zone. */
 export function partOfDay(date: Date, timeZone: string): "morning" | "afternoon" | "evening" {
   const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }).format(date));
+  if (hour < 5) return "evening";
   if (hour < 12) return "morning";
   if (hour < 17) return "afternoon";
   return "evening";

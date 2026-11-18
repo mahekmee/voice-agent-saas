@@ -24,8 +24,12 @@ const MOCK_URL = (process.env.DEMO_MOCK_URL || "http://localhost:4010").replace(
 const TWILIO_AUTH_TOKEN = process.env.TWILIO_AUTH_TOKEN;
 const VAPI_WEBHOOK_SECRET = process.env.VAPI_WEBHOOK_SECRET;
 const BUSINESS_NUMBER = process.env.DEMO_BUSINESS_NUMBER || "+15125550142";
-const CALLER = process.env.DEMO_CALLER_NUMBER || "+15125550117";
-const PACE = Number(process.argv.find((a) => a.startsWith("--pace="))?.split("=")[1] ?? 700);
+const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1];
+// --scenario=booking (default): a caller books a visit.
+// --scenario=callback: a caller wants a quote, so the agent asks the owner to call back.
+const SCENARIO = arg("scenario") ?? "booking";
+const CALLER = arg("caller") ?? process.env.DEMO_CALLER_NUMBER ?? (SCENARIO === "callback" ? "+15125550163" : "+15125550117");
+const PACE = Number(arg("pace") ?? 700);
 
 if (!TWILIO_AUTH_TOKEN || !VAPI_WEBHOOK_SECRET) {
   console.error("Set TWILIO_AUTH_TOKEN and VAPI_WEBHOOK_SECRET (the same values the app uses).");
@@ -123,6 +127,26 @@ await sleep(PACE);
 step("2. Vapi: the AI agent picks up");
 await vapi({ type: "status-update", status: "in-progress" });
 await line("assistant", "Thanks for calling Rivera Plumbing. I'm an AI assistant, and this call may be recorded. How can I help you today?");
+if (SCENARIO === "callback") {
+  await line("user", "Hi, this is Daniel Price. I need a quote for replacing a 50-gallon water heater. Can Carlos call me back before 5?");
+  step("3. The agent looks up the caller, then asks the owner to call back");
+  await tool("get_customer", {});
+  await tool("create_customer", { name: "Daniel Price", phone: CALLER });
+  await tool("request_callback", { reason: "Quote for replacing a 50-gallon water heater; call back before 5 PM" });
+  await line("assistant", "Thanks, Daniel. I've passed that to Carlos, and he'll call you back before 5 PM today with a quote.");
+  await line("user", "Great, thank you.");
+  step("4. Vapi: the call ends");
+  await vapi({ type: "status-update", status: "ended" });
+  await vapi({
+    type: "end-of-call-report",
+    endedReason: "customer-ended-call",
+    durationSeconds: 58,
+    summary: "Daniel Price wants a quote for a 50-gallon water heater replacement and asked for a call back before 5 PM.",
+  });
+  console.log(`\n${c.bold}Done.${c.reset} The call is on the owner's Needs you list at ${APP_URL}/dashboard.`);
+  process.exit(0);
+}
+
 await line("user", "Hi, my kitchen sink is backing up and the disposal won't drain. Can someone come out tomorrow?");
 
 step("3. The agent looks up the caller (by their own number, never one it is told)");
