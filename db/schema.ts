@@ -102,6 +102,7 @@ export const callOutcomeEnum = pgEnum("call_outcome", [
   "job_created",
   "transferred_to_human",
   "sms_sent",
+  "callback_requested",
 ]);
 
 export const callHandoffStatusEnum = pgEnum("call_handoff_status", [
@@ -639,6 +640,12 @@ export const calls = pgTable("calls", {
   status: callStatusEnum("status").notNull().default("ringing"),
   endedReason: text("ended_reason"),
   outcome: callOutcomeEnum("outcome"),
+  // Set by the request_callback tool when the caller wants the owner to
+  // phone them back; cleared from the owner's "Needs you" list by
+  // callback_resolved_at ("Mark done").
+  callbackReason: text("callback_reason"),
+  callbackRequestedAt: timestamp("callback_requested_at", { withTimezone: true }),
+  callbackResolvedAt: timestamp("callback_resolved_at", { withTimezone: true }),
   startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
   answeredAt: timestamp("answered_at", { withTimezone: true }),
   endedAt: timestamp("ended_at", { withTimezone: true }),

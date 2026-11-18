@@ -43,6 +43,13 @@
       "when": 1794816348837,
       "tag": "0005_monthly_minute_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794981820432,
+      "tag": "0006_call_callbacks",
+      "breakpoints": true
     }
   ]
 }

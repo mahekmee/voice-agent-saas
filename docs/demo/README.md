@@ -90,6 +90,12 @@ npm run demo:call
    `SageLineDemo2026!`. **Calls** shows the call with its transcript and
    "Appointment booked"; **Analytics** shows every tool the agent used.
 
+To see the owner's "Needs you" list, play a second caller who wants a quote:
+
+```bash
+npm run demo:call -- --scenario=callback
+```
+
 Run `npm run demo:call` as often as you like. To start fresh, run
 `npm run demo:setup` again and restart `npm run demo:mock` (the stand-in
 calendar keeps earlier bookings, so a repeat call books the next free slot).

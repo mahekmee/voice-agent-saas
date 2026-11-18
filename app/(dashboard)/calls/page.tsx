@@ -1,104 +1,66 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { db } from "@/db";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CallRowLink } from "@/components/dashboard/call-row";
+import { formatDay } from "@/lib/format";
+import { localDateOnly } from "@/lib/timezone";
 import { requireCurrentContext } from "@/server/auth/current-user";
-import { listCalls } from "@/server/services/call.service";
+import { listCallRows, type CallRow } from "@/server/services/overview.service";
 
 export const metadata: Metadata = {
   title: "Calls",
 };
 
-const STATUS_STYLES: Record<string, string> = {
-  ringing: "bg-foreground/[0.07] text-foreground",
-  in_progress: "bg-accent/10 text-accent",
-  completed: "bg-accent/10 text-accent",
-  failed: "bg-red-500/10 text-danger",
-  no_answer: "bg-foreground/[0.07] text-muted",
-  voicemail: "bg-foreground/[0.07] text-muted",
-};
-
-function formatDuration(seconds: number | null): string {
-  if (seconds == null) return "—";
-  const minutes = Math.floor(seconds / 60);
-  const remainder = seconds % 60;
-  return `${minutes}:${remainder.toString().padStart(2, "0")}`;
-}
-
-function formatOutcome(outcome: string | null): string {
-  if (!outcome) return "—";
-  return outcome.replace(/_/g, " ");
+function groupByDay(rows: CallRow[], timezone: string, now: Date) {
+  const today = localDateOnly(now, timezone);
+  const yesterday = localDateOnly(new Date(now.getTime() - 24 * 60 * 60 * 1000), timezone);
+  const groups: Array<{ key: string; label: string; rows: CallRow[] }> = [];
+  for (const row of rows) {
+    const key = localDateOnly(row.startedAt, timezone);
+    let group = groups.at(-1);
+    if (!group || group.key !== key) {
+      const label = key === today ? "Today" : key === yesterday ? "Yesterday" : formatDay(row.startedAt, timezone);
+      group = { key, label, rows: [] };
+      groups.push(group);
+    }
+    group.rows.push(row);
+  }
+  return groups;
 }
 
 export default async function CallsPage() {
   const { user, organizationId } = await requireCurrentContext();
-  const calls = await listCalls(db, { organizationId, userId: user.id });
+  const { rows, schedule } = await listCallRows(db, { organizationId, userId: user.id, limit: 200 });
+  const groups = groupByDay(rows, schedule.timezone, new Date());
 
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Calls</h1>
-        <p className="text-sm text-muted">Inbound calls and outbound campaign calls.</p>
+        <h1 className="font-display text-[28px] font-semibold tracking-tight text-foreground">Calls</h1>
+        <p className="text-sm text-muted">
+          Every call your agent handled, newest first. Times are in your business time zone.
+        </p>
       </div>
 
-      {calls.length === 0 ? (
-        <Card className="items-center text-center">
-          <CardHeader>
-            <CardTitle>No calls yet</CardTitle>
-            <CardDescription>
-              Calls will show up here when an agent handles an inbound call or
-              a campaign dispatches an outbound call.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      ) : (
-        <div className="overflow-hidden rounded-lg border border-border bg-surface">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border text-xs uppercase tracking-wide text-muted">
-              <tr>
-                <th className="px-4 py-3 font-medium">Started</th>
-                <th className="px-4 py-3 font-medium">Caller / recipient</th>
-                <th className="px-4 py-3 font-medium">Agent</th>
-                <th className="px-4 py-3 font-medium">Duration</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Outcome</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {calls.map((call) => (
-                <tr key={call.id} className="hover:bg-foreground/[0.03]">
-                  <td className="px-4 py-3">
-                    <Link href={`/calls/${call.id}`} className="text-accent hover:underline">
-                      {call.startedAt.toLocaleString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                        hour: "numeric",
-                        minute: "2-digit",
-                      })}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs text-foreground">
-                    {call.campaignContactId ? call.toNumber : call.fromNumber}
-                  </td>
-                  <td className="px-4 py-3 text-foreground">{call.agentName}</td>
-                  <td className="px-4 py-3 text-foreground">{formatDuration(call.durationSeconds)}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ${
-                        STATUS_STYLES[call.status] ?? STATUS_STYLES.ringing
-                      }`}
-                    >
-                      {call.status.replace("_", " ")}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-foreground capitalize">
-                    {formatOutcome(call.outcome)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {rows.length === 0 ? (
+        <div className="rounded-2xl border border-border bg-surface p-8 text-center">
+          <p className="font-semibold text-foreground">No calls yet</p>
+          <p className="mt-1 text-sm text-muted">
+            When someone calls your SageLine number, the call, its transcript and what happened will show up here.
+          </p>
         </div>
+      ) : (
+        groups.map((group) => (
+          <section key={group.key} aria-label={group.label} className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+            <h2 className="text-[15px] font-bold text-foreground">
+              {group.label} <span className="font-normal text-muted">· {group.rows.length} call{group.rows.length === 1 ? "" : "s"}</span>
+            </h2>
+            <div className="mt-1 divide-y divide-border">
+              {group.rows.map((row) => (
+                <CallRowLink key={row.id} row={row} timezone={schedule.timezone} />
+              ))}
+            </div>
+          </section>
+        ))
       )}
     </div>
   );

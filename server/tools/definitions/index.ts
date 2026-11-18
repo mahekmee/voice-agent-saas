@@ -6,6 +6,7 @@ import { bookAppointmentTool } from "@/server/tools/definitions/book-appointment
 import { createJobTool } from "@/server/tools/definitions/create-job";
 import { sendSmsTool } from "@/server/tools/definitions/send-sms";
 import { transferCallTool } from "@/server/tools/definitions/transfer-call";
+import { requestCallbackTool } from "@/server/tools/definitions/request-callback";
 
 let registered = false;
 
@@ -26,5 +27,6 @@ export function ensureToolsRegistered(): void {
   registerTool(createJobTool);
   registerTool(sendSmsTool);
   registerTool(transferCallTool);
+  registerTool(requestCallbackTool);
   registered = true;
 }
