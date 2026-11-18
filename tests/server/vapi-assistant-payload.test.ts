@@ -85,7 +85,7 @@ describe("buildAssistantPayload", () => {
     );
 
     expect(payload.model.toolIds).toEqual(["vapi-query-tool"]);
-    expect(payload.model.tools).toHaveLength(7);
+    expect(payload.model.tools).toHaveLength(8);
     expect(payload.model.messages[0].content).toContain("knowledge base query tool");
   });
 

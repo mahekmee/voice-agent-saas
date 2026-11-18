@@ -21,7 +21,7 @@ const SCHEMA_SQL = `
   create type appointment_status as enum ('scheduled', 'completed', 'cancelled');
   create type job_status as enum ('open', 'in_progress', 'completed', 'cancelled');
   create type tool_execution_status as enum ('success', 'failure');
-  create type call_outcome as enum ('appointment_booked', 'job_created', 'transferred_to_human', 'sms_sent');
+  create type call_outcome as enum ('appointment_booked', 'job_created', 'transferred_to_human', 'sms_sent', 'callback_requested');
   create type call_handoff_status as enum ('initiated', 'connected', 'completed', 'no_answer', 'failed');
   create type campaign_status as enum ('draft', 'scheduled', 'active', 'paused', 'completed');
   create type campaign_contact_status as enum ('pending', 'calling', 'completed', 'failed', 'no_answer');
@@ -217,6 +217,9 @@ const SCHEMA_SQL = `
     status call_status not null default 'ringing',
     ended_reason text,
     outcome call_outcome,
+    callback_reason text,
+    callback_requested_at timestamptz,
+    callback_resolved_at timestamptz,
     started_at timestamptz not null default now(),
     answered_at timestamptz,
     ended_at timestamptz,

@@ -422,6 +422,47 @@ export async function applyEndOfCallReport(
 }
 
 /**
+ * Flags a call for the owner to phone the caller back (the agent's
+ * request_callback tool). Scoped by organization as well as call id.
+ * Returns null when no such call exists in that organization.
+ */
+export async function requestCallback(
+  db: Database,
+  params: { organizationId: string; callId: string; reason: string },
+): Promise<Call | null> {
+  const [updated] = await db
+    .update(calls)
+    .set({
+      callbackReason: params.reason,
+      callbackRequestedAt: new Date(),
+      callbackResolvedAt: null,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(calls.id, params.callId), eq(calls.organizationId, params.organizationId)))
+    .returning();
+  return updated ?? null;
+}
+
+/**
+ * "Mark done" on the owner's Needs-you list. Any member of the workspace
+ * may do it; the call must belong to that workspace.
+ */
+export async function resolveCallback(
+  db: Database,
+  params: { organizationId: string; userId: string; callId: string },
+): Promise<void> {
+  await requireMembership(db, params);
+  const [updated] = await db
+    .update(calls)
+    .set({ callbackResolvedAt: new Date(), updatedAt: new Date() })
+    .where(and(eq(calls.id, params.callId), eq(calls.organizationId, params.organizationId)))
+    .returning({ id: calls.id });
+  if (!updated) {
+    throw new NotFoundError("Call");
+  }
+}
+
+/**
  * Sets the call's business-outcome summary — called by the tool
  * executor (server/tools/executor.ts) right after a tool succeeds with
  * a declared `outcome`. Overwrites any previous outcome on the same
@@ -553,6 +594,9 @@ export async function listCalls(
       status: calls.status,
       endedReason: calls.endedReason,
       outcome: calls.outcome,
+      callbackReason: calls.callbackReason,
+      callbackRequestedAt: calls.callbackRequestedAt,
+      callbackResolvedAt: calls.callbackResolvedAt,
       startedAt: calls.startedAt,
       answeredAt: calls.answeredAt,
       endedAt: calls.endedAt,
@@ -594,6 +638,9 @@ export async function getCallDetail(
       status: calls.status,
       endedReason: calls.endedReason,
       outcome: calls.outcome,
+      callbackReason: calls.callbackReason,
+      callbackRequestedAt: calls.callbackRequestedAt,
+      callbackResolvedAt: calls.callbackResolvedAt,
       startedAt: calls.startedAt,
       answeredAt: calls.answeredAt,
       endedAt: calls.endedAt,
