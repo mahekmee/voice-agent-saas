@@ -26,6 +26,12 @@ const client =
     // Small pool: this is a single Next.js server process, not a
     // per-request-process model. Tune up for production load.
     max: 10,
+    // Serverless instances should not hold idle connections open.
+    idle_timeout: 20,
+    // Required behind a transaction-mode pooler (Neon's pooled URL,
+    // PgBouncer, Supabase): pooled connections cannot keep named
+    // prepared statements between transactions.
+    prepare: false,
   });
 
 if (process.env.NODE_ENV !== "production") {
