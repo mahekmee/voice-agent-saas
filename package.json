@@ -16,7 +16,12 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "demo:migrate": "node --env-file=.env.demo node_modules/drizzle-kit/bin.cjs migrate",
+    "demo:setup": "node --env-file=.env.demo scripts/demo/setup.mjs",
+    "demo:mock": "node scripts/demo/mock-providers.mjs",
+    "demo:app": "node scripts/demo/run-app.mjs",
+    "demo:call": "node --env-file=.env.demo scripts/demo/simulate-call.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

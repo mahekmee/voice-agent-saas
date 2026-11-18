@@ -4,8 +4,12 @@ import { eq } from "drizzle-orm";
 import type { Database } from "@/db";
 import { googleCalendarIntegrations } from "@/db/schema";
 
-const GOOGLE_OAUTH_URL = "https://oauth2.googleapis.com";
-const GOOGLE_CALENDAR_API_URL = "https://www.googleapis.com/calendar/v3";
+// Overridable only so the local demo (scripts/demo) can point at stand-in
+// Google endpoints. Leave both unset in every real deployment.
+const GOOGLE_OAUTH_URL = (process.env.GOOGLE_OAUTH_BASE_URL || "https://oauth2.googleapis.com").replace(/\/$/, "");
+const GOOGLE_CALENDAR_API_URL = (
+  process.env.GOOGLE_CALENDAR_API_BASE_URL || "https://www.googleapis.com/calendar/v3"
+).replace(/\/$/, "");
 
 interface GoogleTokenResponse {
   access_token: string;

@@ -1,6 +1,8 @@
 import "server-only";
 
-const VAPI_API_BASE_URL = "https://api.vapi.ai";
+// Overridable only so the local demo (scripts/demo) can point at a stand-in
+// Vapi API. Leave VAPI_API_BASE_URL unset in every real deployment.
+const VAPI_API_BASE_URL = (process.env.VAPI_API_BASE_URL || "https://api.vapi.ai").replace(/\/$/, "");
 
 export class VapiApiError extends Error {
   constructor(
