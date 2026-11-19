@@ -32,7 +32,15 @@ export interface VapiAssistantPayload {
   voice?: VapiVoiceConfig;
   transcriber?: { provider: "deepgram"; language: string };
   maxDurationSeconds: number;
-  serverUrl: string;
+  /**
+   * Where Vapi sends this assistant's events and tool calls. `secret` is
+   * sent back by Vapi as the `x-vapi-secret` header on every request.
+   * It must be set here: a server URL set on the assistant through the
+   * API takes precedence over the org-level Server URL, and Vapi then
+   * does not attach the org's dashboard credential, so without `secret`
+   * every webhook would arrive unauthenticated and be rejected with 401.
+   */
+  server: { url: string; secret?: string };
 }
 
 /**
@@ -62,7 +70,7 @@ export function buildAssistantPayload(
   agent: Agent,
   serverUrl: string,
   knowledgeToolId?: string | null,
-  options: { businessName?: string | null } = {},
+  options: { businessName?: string | null; webhookSecret?: string } = {},
 ): VapiAssistantPayload {
   ensureToolsRegistered();
 
@@ -86,7 +94,7 @@ export function buildAssistantPayload(
       tools: buildVapiToolDefinitions(),
     },
     maxDurationSeconds: MAX_CALL_DURATION_SECONDS,
-    serverUrl,
+    server: options.webhookSecret ? { url: serverUrl, secret: options.webhookSecret } : { url: serverUrl },
   };
 
   if (knowledgeToolId !== undefined) {
@@ -124,7 +132,13 @@ export async function syncAssistantWithVapi(
   knowledgeToolId?: string | null,
   options: { businessName?: string | null } = {},
 ): Promise<string> {
-  const payload = buildAssistantPayload(agent, serverUrl, knowledgeToolId, options);
+  const webhookSecret = process.env.VAPI_WEBHOOK_SECRET;
+  if (!webhookSecret) {
+    throw new Error(
+      "VAPI_WEBHOOK_SECRET is not set. Set it before syncing an agent: Vapi sends it back on every webhook, and SageLine rejects webhooks without it.",
+    );
+  }
+  const payload = buildAssistantPayload(agent, serverUrl, knowledgeToolId, { ...options, webhookSecret });
 
   const response = agent.vapiAssistantId
     ? await vapiRequest<VapiAssistantResponse>(`/assistant/${agent.vapiAssistantId}`, {

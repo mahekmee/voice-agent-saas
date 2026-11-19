@@ -71,10 +71,18 @@ describe("buildAssistantPayload", () => {
     expect(payload.voice).toEqual({ provider: "11labs", voiceId: "abc123" });
   });
 
-  it("always points serverUrl at our own webhook endpoint", () => {
+  it("always points the server URL at our own webhook endpoint", () => {
     const agent = makeAgent();
     const payload = buildAssistantPayload(agent, "https://example.com/api/voice/vapi/events");
-    expect(payload.serverUrl).toBe("https://example.com/api/voice/vapi/events");
+    expect(payload.server).toEqual({ url: "https://example.com/api/voice/vapi/events" });
+    expect(payload).not.toHaveProperty("serverUrl");
+  });
+
+  it("sends the webhook secret with the server URL so Vapi returns it as x-vapi-secret", () => {
+    const payload = buildAssistantPayload(makeAgent(), "https://example.com/api/voice/vapi/events", undefined, {
+      webhookSecret: "shh",
+    });
+    expect(payload.server).toEqual({ url: "https://example.com/api/voice/vapi/events", secret: "shh" });
   });
 
   it("attaches the knowledge query tool without replacing local tools", () => {
