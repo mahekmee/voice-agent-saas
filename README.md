@@ -392,12 +392,15 @@ automated account setup. You need to do the following yourself:
    `phoneNumberId` even though Vapi isn't managing this number's Twilio
    webhook — see the code comment in
    `server/integrations/vapi/call.ts`.)
-4. **Configure a Vapi Server URL credential**: Vapi dashboard -> your
-   account/assistant -> Server URL -> set it to
-   `${APP_URL}/api/voice/vapi/events`, and add a **Custom Credential** of
-   type `X-Vapi-Secret` with a value matching `VAPI_WEBHOOK_SECRET` in your
-   `.env`. Without this, Vapi will still POST to your server, but this app
-   will reject every request with 401.
+4. **Set `VAPI_WEBHOOK_SECRET`** to a long random value in the app's
+   environment. You do not need to create a credential in the Vapi
+   dashboard: "Sync to Vapi" (step 5) sets each assistant's server URL to
+   `${APP_URL}/api/voice/vapi/events` together with this secret, and Vapi
+   sends it back as the `x-vapi-secret` header on every event and tool
+   call. (A server URL set on the assistant through the API overrides the
+   org-level Server URL, and Vapi does not attach the org's dashboard
+   credential to it, so the secret has to travel with the assistant.)
+   If you change the secret, re-sync every agent.
 5. **In this app's dashboard**: create an Agent (`/agents`), click
    "Sync to Vapi" (this calls Vapi's `/assistant` API using
    `VAPI_PRIVATE_API_KEY` and stores the returned assistant id), then go to
