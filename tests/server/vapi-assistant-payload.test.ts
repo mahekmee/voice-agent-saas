@@ -36,6 +36,14 @@ describe("buildAssistantPayload", () => {
     expect(payload.model.messages[0].content).toContain("today");
   });
 
+  it("routes questions the agent cannot answer to the owner as a callback with the caller's name", () => {
+    const content = buildAssistantPayload(makeAgent(), "https://example.com/api/voice/vapi/events").model.messages[0]
+      .content;
+    expect(content).toContain("If the caller asks something you cannot answer");
+    expect(content).toMatch(/ask for it\. Then call request_callback with a reason that gives their name and their question/);
+    expect(content).not.toContain("If you do not know an answer, say so instead of guessing.");
+  });
+
   it("caps the length of a single call", () => {
     const payload = buildAssistantPayload(makeAgent(), "https://example.com/api/voice/vapi/events");
     expect(payload.maxDurationSeconds).toBe(15 * 60);
