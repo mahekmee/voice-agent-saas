@@ -19,7 +19,7 @@ const inputSchema = z.object({
 export const requestCallbackTool: ToolDefinition<z.infer<typeof inputSchema>> = {
   name: "request_callback",
   description:
-    "Ask the business owner to call this caller back, e.g. for a quote, a question you cannot answer, or when the caller prefers to speak to the owner later. Give a short reason the owner will read, including any time the caller asked to be called by. Use transfer_call instead for emergencies or when the caller needs a person right now.",
+    "Ask the business owner to call this caller back, e.g. for a quote, a question you cannot answer, or when the caller prefers to speak to the owner later. Give a short reason the owner will read: the caller's name if you know it, what they want (for a question you could not answer, the question itself), and any time they asked to be called by. The caller's phone number is attached automatically; do not include it. Use transfer_call instead for emergencies or when the caller needs a person right now.",
   inputSchema,
   async handler(db, input, context) {
     const updated = await requestCallback(db, {
