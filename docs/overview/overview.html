@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SageLine Overview</title>
+<style>
+  @page { size: Letter; margin: 0.7in 0.75in 0.8in; }
+  @page cover { margin: 0; }
+  :root {
+    --ink:#13201f; --muted:#55615f; --teal:#0f766e; --teal-deep:#0b4f4a; --teal-soft:#e6f3f1;
+    --line:#dfe5e3; --paper:#f8f7f4; --amber-soft:#fff6e2; --amber:#8a5a00; --gray-soft:#f0f1f0;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: Inter, "DejaVu Sans", sans-serif; color: var(--ink); font-size: 10.4pt; line-height: 1.55; margin: 0; }
+  h1, h2, h3, .display { font-family: "Inter Display", Inter, sans-serif; line-height: 1.15; margin: 0; }
+  h2 { font-size: 21pt; font-weight: 700; letter-spacing: -0.015em; margin-bottom: 6pt; }
+  h3 { font-size: 12pt; font-weight: 650; margin: 14pt 0 4pt; }
+  p { margin: 0 0 8pt; }
+  ul { margin: 0 0 8pt; padding-left: 15pt; }
+  li { margin-bottom: 3pt; }
+  .lead { font-size: 11.6pt; color: var(--muted); margin-bottom: 14pt; max-width: 6.2in; }
+  .eyebrow { font-size: 8.3pt; letter-spacing: 0.16em; text-transform: uppercase; color: var(--teal); font-weight: 700; margin-bottom: 6pt; }
+  section { break-before: page; }
+  .avoid { break-inside: avoid; }
+
+  /* Cover */
+  .cover { page: cover; height: 11in; width: 8.5in; position: relative; overflow: hidden;
+    background: radial-gradient(120% 80% at 85% 10%, #1b9a8f 0%, #0f766e 38%, #0b3f3b 100%); color: #fff; }
+  .cover .inner { position: absolute; inset: 0.9in 0.85in; display: flex; flex-direction: column; }
+  .brand { display: flex; align-items: center; gap: 12pt; }
+  .mark { width: 40pt; height: 40pt; border-radius: 11pt; background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28);
+    display: flex; align-items: center; justify-content: center; gap: 2.4pt; }
+  .mark i { display: block; width: 2.6pt; border-radius: 2pt; background: #fff; }
+  .wordmark { font-family: "Inter Display", Inter, sans-serif; font-size: 20pt; font-weight: 700; letter-spacing: -0.01em; }
+  .wordmark span { color: #8ff0e2; }
+  .cover h1 { font-size: 46pt; font-weight: 800; letter-spacing: -0.03em; margin-top: 2.6in; max-width: 6.4in; }
+  .cover .sub { font-size: 15pt; line-height: 1.45; color: rgba(255,255,255,0.86); margin-top: 18pt; max-width: 5.8in; }
+  .wave { margin-top: 30pt; display: flex; align-items: center; gap: 4pt; height: 46pt; }
+  .wave i { display: block; width: 4pt; border-radius: 3pt; background: rgba(255,255,255,0.55); }
+  .cover .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end;
+    border-top: 1px solid rgba(255,255,255,0.25); padding-top: 14pt; font-size: 10pt; color: rgba(255,255,255,0.85); }
+  .cover .foot b { color: #fff; font-weight: 600; }
+
+  /* Blocks */
+  .card { border: 1px solid var(--line); border-radius: 9pt; padding: 11pt 13pt; break-inside: avoid; background: #fff; }
+  .card h4 { margin: 0 0 4pt; font-size: 10.6pt; font-family: "Inter Display", Inter, sans-serif; }
+  .card p { margin: 0; font-size: 9.6pt; color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; margin: 8pt 0 14pt; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10pt; margin: 8pt 0 14pt; }
+  .band { background: var(--teal-soft); border-radius: 10pt; padding: 14pt 16pt; margin: 10pt 0 14pt; break-inside: avoid; }
+  .band.amber { background: var(--amber-soft); }
+  .band h4 { margin: 0 0 4pt; font-size: 11pt; font-family: "Inter Display", Inter, sans-serif; }
+  .band p:last-child, .band ul:last-child { margin-bottom: 0; }
+  .statement { font-family: "Inter Display", Inter, sans-serif; font-size: 16pt; font-weight: 650; line-height: 1.3; letter-spacing: -0.01em; color: var(--teal-deep); margin: 6pt 0 14pt; }
+
+  /* Steps */
+  .steps { counter-reset: s; margin: 8pt 0 10pt; }
+  .step { display: grid; grid-template-columns: 30pt 1fr; gap: 10pt; padding: 6pt 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+  .step:last-child { border-bottom: 0; }
+  .step .n { counter-increment: s; width: 24pt; height: 24pt; border-radius: 50%; background: var(--teal); color: #fff;
+    font-weight: 700; font-size: 10pt; display: flex; align-items: center; justify-content: center; }
+  .step .n::before { content: counter(s); }
+  .step h4 { margin: 2pt 0 2pt; font-size: 10.8pt; font-family: "Inter Display", Inter, sans-serif; }
+  .step p { margin: 0; color: var(--muted); font-size: 9.8pt; }
+
+  /* Capabilities */
+  .cap { display: grid; grid-template-columns: 1fr auto; gap: 2pt 12pt; padding: 5.5pt 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+  .cap h4 { margin: 0; font-size: 10.6pt; font-family: "Inter Display", Inter, sans-serif; }
+  .cap p { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 9.6pt; }
+  .tag { font-size: 7.8pt; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2.5pt 7pt; border-radius: 20pt; white-space: nowrap; align-self: start; }
+  .t-ok { background: var(--teal-soft); color: var(--teal-deep); }
+  .t-sim { background: #e8eefb; color: #2b4a8b; }
+  .t-next { background: var(--amber-soft); color: var(--amber); }
+  .t-no { background: var(--gray-soft); color: #5b6361; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8pt 14pt; font-size: 9pt; color: var(--muted); margin: 4pt 0 10pt; }
+  .legend span { display: inline-flex; align-items: center; gap: 5pt; }
+
+  figure { margin: 8pt 0 10pt; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid var(--line); border-radius: 8pt; display: block; }
+  figure.crop img { height: 2.15in; object-fit: cover; object-position: top; }
+  figcaption { font-size: 8.5pt; color: var(--muted); margin-top: 5pt; }
+  .duo { display: grid; grid-template-columns: 1fr 1.75in; gap: 14pt; align-items: start; }
+  .duo figure.phone img { border-radius: 14pt; }
+
+  .faq .q { font-weight: 650; margin: 11pt 0 2pt; font-family: "Inter Display", Inter, sans-serif; font-size: 10.6pt; }
+  .faq .a { color: var(--ink); margin: 0; }
+  .contact { background: var(--teal-deep); color: #fff; border-radius: 12pt; padding: 18pt 20pt; margin-top: 16pt; break-inside: avoid; }
+  .contact h3 { margin: 0 0 6pt; font-size: 15pt; }
+  .contact p { color: rgba(255,255,255,0.88); margin: 0 0 4pt; }
+  .contact b { color: #fff; }
+  .small { font-size: 8.6pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <div class="inner">
+    <div class="brand">
+      <div class="mark"><i style="height:10pt"></i><i style="height:18pt"></i><i style="height:26pt"></i><i style="height:16pt"></i><i style="height:9pt"></i></div>
+      <div class="wordmark">Sage<span>Line</span></div>
+    </div>
+    <h1>Your phone, answered while you work.</h1>
+    <p class="sub">An AI voice agent that answers inbound calls for US home-service businesses, so a call missed on a job does not have to become a lost customer.</p>
+    <div class="wave">
+      <i style="height:12pt"></i><i style="height:22pt"></i><i style="height:34pt"></i><i style="height:18pt"></i><i style="height:40pt"></i><i style="height:26pt"></i><i style="height:14pt"></i><i style="height:30pt"></i><i style="height:44pt"></i><i style="height:24pt"></i><i style="height:12pt"></i><i style="height:28pt"></i><i style="height:36pt"></i><i style="height:16pt"></i><i style="height:22pt"></i><i style="height:10pt"></i><i style="height:30pt"></i><i style="height:18pt"></i><i style="height:8pt"></i>
+    </div>
+    <div class="foot">
+      <div><b>Product overview</b><br>November 2026</div>
+      <div style="text-align:right"><b>sageline.vercel.app</b><br>Mahek Imtiyaz, Founder</div>
+    </div>
+  </div>
+</div>
+
+<!-- 1. OVERVIEW -->
+<section>
+  <div class="eyebrow">01 · Overview</div>
+  <h2>What SageLine is</h2>
+  <p class="lead">SageLine is an AI voice agent that answers inbound phone calls for solo and small home-service businesses in the United States: plumbing, HVAC, electrical, cleaning and landscaping.</p>
+
+  <p class="statement">It picks up when you can't, answers in your business's name, and makes sure nothing a caller needs gets lost.</p>
+
+  <h3>The problem it is built for</h3>
+  <div class="grid3">
+    <div class="card"><h4>Work starts with a call</h4><p>For many home-service businesses, a new job begins when someone calls and needs help soon.</p></div>
+    <div class="card"><h4>The owner is on a job</h4><p>When you are under a sink, on a roof or driving, picking up the phone is not always possible.</p></div>
+    <div class="card"><h4>Callers move on</h4><p>A caller who cannot reach anyone may try the next business, so a missed call can mean a lost job.</p></div>
+  </div>
+
+  <h3>Who it is for</h3>
+  <ul>
+    <li>Solo owners and small teams in US home services</li>
+    <li>Businesses that get work by phone and often cannot answer while on a job</li>
+    <li>Owners who run their schedule in Google Calendar</li>
+  </ul>
+
+  <div class="band">
+    <h4>What SageLine is not</h4>
+    <ul>
+      <li>It answers <b>inbound</b> calls only. It never makes outbound or cold calls.</li>
+      <li>It does not pretend to be a person. Every call opens by saying it is an AI assistant.</li>
+      <li>It does not replace the owner. It handles routine calls and passes everything else to you.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 2. HOW A CALL WORKS -->
+<section>
+  <div class="eyebrow">02 · How a call works</div>
+  <h2>From ring to result</h2>
+  <p class="lead">Here is what SageLine is built to do on every call.</p>
+
+  <div class="steps">
+    <div class="step"><div class="n"></div><div><h4>It answers in your business's name</h4><p>"Thanks for calling Rivera Plumbing. I'm an AI assistant, and this call may be recorded. How can I help you today?"</p></div></div>
+    <div class="step"><div class="n"></div><div><h4>It holds a real conversation</h4><p>It is a live AI conversation, not a recorded menu. It listens to what the caller says and replies to it, using your own instructions and documents to answer questions about your business.</p></div></div>
+    <div class="step"><div class="n"></div><div><h4>It recognizes the caller</h4><p>It looks the caller up by the number they are calling from, so a returning customer can be greeted by name.</p></div></div>
+    <div class="step"><div class="n"></div><div><h4>It books the job</h4><p>It checks your Google Calendar and offers real open times, inside your business hours, in your time zone. A time outside your hours is refused by the software, not left to the AI's judgment.</p></div></div>
+    <div class="step"><div class="n"></div><div><h4>It hands off when a person is needed</h4><p>For an emergency, it transfers the call live to your phone. For a quote, a decision only you can make, or a question it cannot answer, it takes the caller's name and their question and puts it on your <b>Needs you</b> list.</p></div></div>
+    <div class="step"><div class="n"></div><div><h4>You see everything</h4><p>Each call appears on your dashboard with who called, what they wanted, the full transcript, and what the agent did.</p></div></div>
+  </div>
+
+  <figure class="crop">
+    <img src="img/call-detail.png" alt="A SageLine call detail page showing a booked job, the conversation and the agent's actions">
+    <figcaption>A call in SageLine: the booked job, the conversation, and each step the agent took, including a refused time outside business hours. Demo data; Rivera Plumbing is a sample business.</figcaption>
+  </figure>
+</section>
+
+<!-- 3. THE OWNER'S VIEW -->
+<section>
+  <div class="eyebrow">03 · The owner's view</div>
+  <h2>One screen for your day</h2>
+  <p class="lead">The dashboard is built around one question: what happened on the phone, and what needs me?</p>
+
+  <figure class="crop" style="--h:3.3in">
+    <img style="height:2.9in" src="img/today.png" alt="The SageLine Today page">
+    <figcaption>The Today page: calls answered, jobs booked, callbacks waiting, minutes used, and every call with its outcome. Demo data.</figcaption>
+  </figure>
+
+  <div class="duo">
+    <div>
+      <h3 style="margin-top:2pt">What you can see and do</h3>
+      <ul>
+        <li><b>Needs you:</b> callers waiting for you, each with their name, the reason and when they asked to be called back. Call back or mark done in one tap.</li>
+        <li><b>Today's calls:</b> every call with a one-line summary and its outcome: booked, call back, transferred or answered.</li>
+        <li><b>Coming up:</b> the next jobs booked into your calendar.</li>
+        <li><b>Call detail:</b> the full conversation and each action the agent took.</li>
+        <li><b>Minutes:</b> usage against your monthly minute cap.</li>
+        <li><b>Your agent:</b> change its instructions, live-transfer number and documents.</li>
+      </ul>
+      <p class="small">The dashboard works on a phone as well as a computer.</p>
+    </div>
+    <figure class="phone">
+      <img src="img/today-phone.png" alt="The SageLine Today page on a phone">
+      <figcaption>On a phone. Demo data.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 4. CAPABILITIES -->
+<section>
+  <div class="eyebrow">04 · Capabilities</div>
+  <h2>What SageLine does today</h2>
+  <p class="lead">An honest view of each capability and where it stands.</p>
+
+  <div class="legend">
+    <span><span class="tag t-ok">Available</span> part of the product</span>
+    <span><span class="tag t-sim">Tested in simulation</span> built and tested with simulated calls</span>
+    <span><span class="tag t-next">Next setup step</span> being connected now</span>
+      </div>
+
+  <div class="cap"><h4>Answers inbound calls on a US phone number</h4><span class="tag t-sim">Tested in simulation</span>
+    <p>Answers in your business's name and says it is an AI assistant and that the call may be recorded. The first real phone calls are happening this week.</p></div>
+  <div class="cap"><h4>Knows your business</h4><span class="tag t-ok">Available</span>
+    <p>Each business has its own agent with its own instructions, plus a knowledge base of your documents (price lists, services, FAQs) that it answers from.</p></div>
+  <div class="cap"><h4>Books jobs into Google Calendar</h4><span class="tag t-next">Next setup step</span>
+    <p>Checks your real availability, inside business hours, in your time zone. Built and tested in simulation; connecting it on the live site is the next setup step.</p></div>
+  <div class="cap"><h4>Live transfer to your phone</h4><span class="tag t-sim">Tested in simulation</span>
+    <p>Transfers the call to your pre-set number. The AI cannot choose or change that number.</p></div>
+  <div class="cap"><h4>Callback requests on your "Needs you" list</h4><span class="tag t-sim">Tested in simulation</span>
+    <p>For quotes, owner-only decisions and questions it cannot answer: it takes the caller's name and question, for example "wants a quote, call back before 5". The caller's number is attached automatically.</p></div>
+  <div class="cap"><h4>Dashboard with every call</h4><span class="tag t-ok">Available</span>
+    <p>Every call, transcript and outcome, with the agent's actions and your upcoming bookings.</p></div>
+  <div class="cap"><h4>HubSpot contact sync</h4><span class="tag t-ok">Available</span>
+    <p>Connect HubSpot to keep caller contacts in your CRM.</p></div>
+  <div class="cap"><h4>Cost controls</h4><span class="tag t-ok">Available</span>
+    <p>A monthly minute cap per business and a 15-minute maximum length for any single call.</p></div>
+  <div class="band" style="background:var(--gray-soft);margin-top:10pt;padding:10pt 14pt">
+    <h4>Not offered yet</h4>
+    <ul>
+      <li><b>Text messages (SMS):</b> US carrier registration for business texting is still in progress.</li>
+      <li><b>Outlook, Calendly, Jobber, ServiceTitan:</b> Google Calendar is the only calendar supported today.</li>
+      <li><b>Outbound calling:</b> SageLine answers calls. It does not make them.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 5. SAFEGUARDS -->
+<section>
+  <div class="eyebrow">05 · Built-in safeguards</div>
+  <h2>Rules live in the software, not the AI</h2>
+  <p class="lead">An AI that talks well is not enough for a business phone line. The rules that matter are enforced in code, so they hold even if the AI gets something wrong.</p>
+
+  <div class="grid2">
+    <div class="card"><h4>Honest from the first second</h4><p>Every call opens by saying the caller is talking to an AI assistant and that the call may be recorded.</p></div>
+    <div class="card"><h4>Business hours enforced</h4><p>Bookings outside your hours, or in the past, are refused by the software in your own time zone.</p></div>
+    <div class="card"><h4>The caller is identified by their real number</h4><p>Customer lookups use the number the call came from, never a number the AI says, so the agent cannot read another person's details.</p></div>
+    <div class="card"><h4>Transfers only go to you</h4><p>Live transfers go to the number you set. The AI has no way to send a call anywhere else.</p></div>
+    <div class="card"><h4>Each business is separate</h4><p>Every business's calls, customers and settings are kept apart, and every action the agent takes is checked against the business it belongs to.</p></div>
+    <div class="card"><h4>Verified connections</h4><p>Messages from the phone and voice providers are checked for a valid signature or secret before SageLine acts on them.</p></div>
+    <div class="card"><h4>Calendar access protected</h4><p>Google Calendar access keys are stored encrypted.</p></div>
+    <div class="card"><h4>No runaway bills</h4><p>A monthly minute cap per business and a 15-minute limit on any single call.</p></div>
+  </div>
+
+  <div class="band amber">
+    <h4>When the AI does not know</h4>
+    <p>It is instructed not to guess. Instead, it takes the caller's name and their question and passes it to you on your Needs you list, so you can get back to them.</p>
+  </div>
+</section>
+
+<!-- 6. GETTING STARTED -->
+<section>
+  <div class="eyebrow">06 · Getting started</div>
+  <h2>The pilot</h2>
+
+  <div class="grid3">
+    <div class="card" style="background:var(--teal-soft);border-color:transparent"><h4>Free pilot</h4><p>Try SageLine on your own calls at no charge.</p></div>
+    <div class="card" style="background:var(--teal-soft);border-color:transparent"><h4>Setup done for you</h4><p>Mahek sets everything up with you.</p></div>
+    <div class="card" style="background:var(--teal-soft);border-color:transparent"><h4>No contract</h4><p>Nothing to sign to get started.</p></div>
+  </div>
+
+  <h3>How it goes</h3>
+  <div class="steps">
+    <div class="step"><div class="n"></div><div><h4>A short call</h4><p>We talk about how calls reach you today, what callers usually ask, and when you want to be interrupted.</p></div></div>
+    <div class="step"><div class="n"></div><div><h4>Setup</h4><p>Your agent is set up with your business name, hours, time zone, instructions and documents, and a US phone number to answer.</p></div></div>
+    <div class="step"><div class="n"></div><div><h4>Test calls</h4><p>You call it yourself and hear how it answers before any customer does.</p></div></div>
+    <div class="step"><div class="n"></div><div><h4>Real calls</h4><p>Calls start reaching your agent, and you follow them on the dashboard and tell us what to change.</p></div></div>
+  </div>
+
+  <h3>What we will ask you for</h3>
+  <ul>
+    <li>Your business name, hours and time zone</li>
+    <li>The services you offer and the questions callers ask most</li>
+    <li>Any documents the agent should answer from, such as a price list or FAQ</li>
+    <li>The phone number urgent calls should be transferred to</li>
+    <li>Access to the Google Calendar you book jobs in</li>
+  </ul>
+</section>
+
+<!-- 7. FAQ + CONTACT -->
+<section class="faq">
+  <div class="eyebrow">07 · Questions</div>
+  <h2>Frequently asked</h2>
+
+  <p class="q">Will callers know they are talking to an AI?</p>
+  <p class="a">Yes. Every call opens by saying it is an AI assistant and that the call may be recorded.</p>
+
+  <p class="q">Will it sound like a recording?</p>
+  <p class="a">No. It is built to hold a real conversation: it listens to what the caller says and replies to it.</p>
+
+  <p class="q">What if a caller asks something it does not know?</p>
+  <p class="a">It does not guess. It takes the caller's name and question and puts it on your Needs you list so you can get back to them.</p>
+
+  <p class="q">What happens in an emergency?</p>
+  <p class="a">It can transfer the call live to the number you choose.</p>
+
+  <p class="q">Can it book into my calendar?</p>
+  <p class="a">Booking works with Google Calendar only. It is built and tested in simulation, and connecting it on the live site is the next setup step.</p>
+
+  <p class="q">Can it send text confirmations?</p>
+  <p class="a">Not yet. US carrier registration for business texting is still in progress.</p>
+
+  <p class="q">Does it make calls for me?</p>
+  <p class="a">No. SageLine only answers inbound calls.</p>
+
+  <p class="q">Is it live today?</p>
+  <p class="a">SageLine is built and has been tested end to end with simulated calls. The first real phone calls are happening this week.</p>
+
+  <div class="contact">
+    <h3>Talk to us</h3>
+    <p><b>Mahek Imtiyaz</b>, Founder</p>
+    <p>mahekimtiyaz7@gmail.com</p>
+    <p>sageline.vercel.app</p>
+  </div>
+  <p class="small" style="margin-top:10pt">Screens shown use demo data. Rivera Plumbing and its callers are sample data, not a customer. Status as of November 2026.</p>
+</section>
+
+</body>
+</html>

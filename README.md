@@ -172,7 +172,7 @@ continue to use Vapi.
 
 During a live call, the LLM can invoke a fixed set of server-side tools —
 `get_customer`, `create_customer`, `check_availability`, `book_appointment`,
-`create_job`, `send_sms`, `transfer_call` — via Vapi's `tool-calls` server
+`create_job`, `send_sms`, `transfer_call`, `request_callback` — via Vapi's `tool-calls` server
 message or OpenAI Realtime function calling. The framework this runs on
 (`server/tools/`) is deliberately small:
 
@@ -208,7 +208,9 @@ real external systems and are the most abuse-sensitive:
   number (resolved server-side from the call's `phoneNumberId`, never
   from tool input), and is capped at 3 successful sends per call — a
   prompt-injected or runaway conversation cannot use it to blast
-  messages indefinitely.
+  messages indefinitely. In production, US carriers only deliver texts
+  from a local (10DLC) number once the sender has completed A2P 10DLC
+  registration in Twilio; until then, do not offer SMS to customers.
 - **`transfer_call`** always transfers to the agent's pre-configured
   `transferNumber` (set in the dashboard's Agents page, never a value
   the LLM/tool-call payload can supply) — its input schema literally has
@@ -220,6 +222,18 @@ real external systems and are the most abuse-sensitive:
   tenant-scoped call detail page. If the recipient does not answer, the
   caller hears a clear fallback message. When OpenAI summary generation is
   unavailable, the handoff continues with a labeled transcript excerpt.
+- **`request_callback`** puts the call on the owner's **Needs you** list
+  (dashboard Today page and call detail) with a short reason the owner
+  reads, and sets the call outcome to `callback_requested`. The agent's
+  standing guidance (`server/tools/call-guidance.ts`) uses it for quotes,
+  owner-only decisions, callers who ask to be called back, and **any
+  question the agent cannot answer** from its instructions or the
+  business's documents: instead of guessing or stopping at "I don't
+  know", it asks for the caller's name if it does not have it and files a
+  reason such as "Priya Shah asks whether you service tankless water
+  heaters; call back after 4 PM". The caller's number is attached from
+  the call itself, never from tool input. Existing agents pick up changes
+  to the standing guidance on their next **Sync to Vapi**.
 
 `check_availability` and `book_appointment` use the workspace's connected
 Google primary calendar for busy-time checks and event creation. The
@@ -456,8 +470,9 @@ the same sync attaches the Vapi query tool. If processing is still underway,
 sync again later. Re-sync after adding or removing documents to refresh the
 assistant's tool configuration. Each agent has a separate Vapi knowledge
 tool and file set. The assistant is instructed to use the query tool for
-company-specific questions and avoid guessing when the documents do not
-contain an answer.
+company-specific questions and not to guess when the documents do not
+contain an answer; such questions go to the owner through
+`request_callback` (see "Agent tool framework").
 
 Knowledge document metadata and provider file/tool IDs are stored in this
 app's database; document contents are uploaded to Vapi. Deleting a document
