@@ -89,6 +89,17 @@
   .contact p { color: rgba(255,255,255,0.88); margin: 0 0 4pt; }
   .contact b { color: #fff; }
   .small { font-size: 8.6pt; color: var(--muted); }
+  .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin: 8pt 0 12pt; break-inside: avoid; }
+  .flow .box { border: 1px solid var(--line); border-radius: 8pt; padding: 8pt 8pt; background: #fff; font-size: 8.6pt; color: var(--muted); position: relative; margin-right: 12pt; }
+  .flow .box:last-child { margin-right: 0; }
+  .flow .box:not(:last-child)::after { content: "\2192"; position: absolute; right: -11pt; top: 40%; color: var(--teal); font-weight: 700; font-size: 10pt; }
+  .flow .box b { display: block; color: var(--ink); font-size: 9.4pt; margin-bottom: 2pt; font-family: "Inter Display", Inter, sans-serif; }
+  .flow .box.hl { background: var(--teal-soft); border-color: transparent; }
+  .stack { display: grid; grid-template-columns: 1.3in 1fr; gap: 0; font-size: 9.4pt; margin: 4pt 0 10pt; break-inside: avoid; }
+  .stack div { padding: 5pt 0; border-bottom: 1px solid var(--line); }
+  .stack div:nth-child(odd) { font-weight: 650; color: var(--ink); font-family: "Inter Display", Inter, sans-serif; }
+  .stack div:nth-child(even) { color: var(--muted); }
+  .mono { font-family: "DejaVu Sans Mono", monospace; font-size: 8.6pt; }
 </style>
 </head>
 <body>
@@ -286,9 +297,75 @@
   </ul>
 </section>
 
-<!-- 7. FAQ + CONTACT -->
+<!-- 7. UNDER THE HOOD -->
+<section>
+  <div class="eyebrow">07 · Under the hood</div>
+  <h2>How SageLine is built</h2>
+  <p class="lead">For technical readers: the architecture, the stack, and how the agent answers from a business's own documents.</p>
+
+  <h3 style="margin-top:4pt">The path of a call</h3>
+  <div class="flow">
+    <div class="box"><b>Caller</b>Dials the business's US number.</div>
+    <div class="box"><b>Twilio</b>Carries the phone call and notifies SageLine.</div>
+    <div class="box hl"><b>SageLine</b>Verifies the request, finds the business and its agent by the dialled number, checks the minute cap.</div>
+    <div class="box"><b>Vapi</b>Runs the live voice conversation: speech to text, the language model, text to speech.</div>
+    <div class="box hl"><b>SageLine tools</b>Every action (look-up, availability, booking, transfer, callback) runs on SageLine's servers.</div>
+  </div>
+  <p>SageLine keeps the Twilio number pointed at its own servers, so SageLine, not the voice provider, decides which business and which agent handle each call. During the call, Vapi sends SageLine status updates, transcript lines and tool calls. SageLine stores them and answers each tool call with a result the agent then speaks.</p>
+
+  <h3>The stack</h3>
+  <div class="stack">
+    <div>Language</div><div>TypeScript, end to end</div>
+    <div>Web app</div><div>Next.js 16 (App Router) and React 19, styled with Tailwind CSS 4</div>
+    <div>Database</div><div>PostgreSQL (hosted on Neon), accessed through the Drizzle ORM with versioned migrations</div>
+    <div>Hosting</div><div>Vercel, with a scheduled daily maintenance job</div>
+    <div>Telephony</div><div>Twilio: phone numbers, inbound call webhooks, live call transfer</div>
+    <div>Voice AI</div><div>Vapi orchestrates the conversation. The language model is OpenAI <span class="mono">gpt-4o-mini</span>. Speech to text uses Deepgram when a language is set on the agent; otherwise Vapi's defaults apply, as they do for the voice unless one is chosen.</div>
+    <div>Integrations</div><div>Google Calendar and HubSpot, connected with OAuth</div>
+    <div>Validation</div><div>Zod schemas on every tool input and every Vapi webhook; Twilio webhooks are signature-checked</div>
+    <div>Accounts</div><div>Passwords hashed with bcrypt; signed session tokens (JOSE)</div>
+    <div>Testing</div><div>Vitest suite run against an in-process Postgres, plus a local demo that plays complete calls through the real webhooks</div>
+  </div>
+
+</section>
+
+<section>
+  <div class="eyebrow">07 · Under the hood</div>
+  <h2>How the agent knows a business</h2>
+  <p class="lead">Each business has its own agent, configured from two sources.</p>
+  <ul>
+    <li><b>Instructions.</b> The owner's own description of the business (services, tone, what to do in an emergency), combined with SageLine's standing rules on dates, honesty, handoffs and AI disclosure.</li>
+    <li><b>Documents.</b> The owner uploads files such as a price list, service area or FAQ (PDF, Word, text, CSV, Markdown and similar; up to 20 per agent). They are sent to Vapi's managed knowledge base and attached to that agent only, as a search tool.</li>
+  </ul>
+  <div class="flow" style="grid-template-columns: repeat(4, 1fr)">
+    <div class="box"><b>Owner uploads</b>Price list, services, service area, FAQ.</div>
+    <div class="box"><b>Knowledge base</b>Files are processed and attached to this agent only, as a search tool.</div>
+    <div class="box hl"><b>During a call</b>A business-specific question makes the model search the agent's documents.</div>
+    <div class="box hl"><b>Answer or hand off</b>It answers from what it found, or passes the question to the owner.</div>
+  </div>
+  <p>During a call, when a caller asks something specific to the business, the model calls that search tool, which looks through the agent's own documents and returns the relevant information for the agent to answer from. If the documents do not cover the question, the agent is instructed not to guess and to pass the question to the owner as a callback request.</p>
+  <div class="band">
+    <h4>Is it a knowledge graph?</h4>
+    <p>No. SageLine uses document retrieval: the agent searches the business's uploaded files when it needs them. It does not build a knowledge graph. Each agent's documents are kept separate from every other business's.</p>
+  </div>
+
+  <h3>Technical questions</h3>
+  <div class="faq">
+  <p class="q">Which AI does it use?</p>
+  <p class="a">The conversation runs on Vapi with an OpenAI language model. All business actions, such as bookings, transfers and callbacks, run on SageLine's own servers, under SageLine's rules.</p>
+
+  <p class="q">Where is the data stored?</p>
+  <p class="a">Calls, transcripts and settings are stored in SageLine's PostgreSQL database. Each business's data is kept separate, and calendar and CRM access keys are encrypted.</p>
+
+  <p class="q">What languages does it speak?</p>
+  <p class="a">SageLine is set up and tested for English-language calls to US numbers. Each agent has a language setting for speech recognition.</p>
+
+  </div>
+</section>
+
+<!-- 8. FAQ + CONTACT -->
 <section class="faq">
-  <div class="eyebrow">07 · Questions</div>
+  <div class="eyebrow">08 · Questions</div>
   <h2>Frequently asked</h2>
 
   <p class="q">Will callers know they are talking to an AI?</p>
